@@ -1,0 +1,2441 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <link rel="icon" type="image/svg+xml" href="./icon-192.svg" />
+  <title>إيه الكلمة؟ | Heads Up! Egypt</title>
+  <style>
+    :root {
+      --bg-primary: #090d16;
+      --bg-secondary: #111827;
+      --bg-card: #1e293b;
+      --accent-gold: #f59e0b;
+      --accent-gold-light: #fbbf24;
+      --accent-emerald: #10b981;
+      --accent-rose: #f43f5e;
+      --accent-sky: #0ea5e9;
+      --accent-purple: #8b5cf6;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-subtle: rgba(255, 255, 255, 0.12);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at top right, #1e1b4b 0%, #090d16 55%, #05080f 100%);
+      color: var(--text-main);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, system-ui, -apple-system, sans-serif;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      outline: none;
+      color: inherit;
+      background: none;
+    }
+
+    input, textarea, select {
+      font-family: inherit;
+      color: var(--text-main);
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 10px 14px;
+      outline: none;
+      user-select: text;
+    }
+
+    input:focus, textarea:focus {
+      border-color: var(--accent-gold);
+    }
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      padding: calc(12px + var(--safe-top)) calc(18px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(18px + var(--safe-left));
+      display: none;
+      flex-direction: column;
+      z-index: 10;
+      overflow-y: auto;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    /* Portrait Warning Overlay */
+    #portrait-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 13, 22, 0.97);
+      backdrop-filter: blur(12px);
+      z-index: 900;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      gap: 16px;
+    }
+
+    @media screen and (orientation: portrait) {
+      #portrait-overlay:not(.dismissed) {
+        display: flex;
+      }
+    }
+
+    .phone-rotate-icon {
+      font-size: 4rem;
+      animation: rotatePhone 2.2s ease-in-out infinite;
+    }
+
+    @keyframes rotatePhone {
+      0%, 20% { transform: rotate(0deg); }
+      50%, 80% { transform: rotate(-90deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+      color: #090d16;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.35);
+    }
+
+    .btn-dark {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+    }
+
+    .btn-dark.active {
+      background: var(--accent-gold);
+      color: #090d16;
+      border-color: var(--accent-gold-light);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);
+    }
+
+    .btn-rose {
+      background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(244, 63, 94, 0.35);
+    }
+
+    /* Top Header Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #fbbf24, #d97706);
+      color: #090d16;
+      font-weight: 900;
+      font-size: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-title h1 {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: var(--accent-gold-light);
+      line-height: 1.1;
+    }
+
+    .brand-title span {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill-group {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .pill-btn {
+      padding: 6px 11px;
+      border-radius: 9px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .pill-btn.active {
+      background: var(--accent-gold);
+      color: #090d16;
+    }
+
+    /* Team Banner */
+    .team-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(30, 41, 59, 0.7);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 8px 14px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .team-bar.visible {
+      display: flex;
+    }
+
+    .team-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+    }
+
+    .team-box.active-turn {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: var(--accent-gold);
+    }
+
+    .team-box input {
+      width: 120px;
+      padding: 4px 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .team-score-badge {
+      background: var(--accent-gold);
+      color: #090d16;
+      font-weight: 900;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+    }
+
+    /* Categories Grid */
+    .categories-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 12px;
+      padding-bottom: 16px;
+    }
+
+    .cat-card {
+      position: relative;
+      background: linear-gradient(145deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.95));
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+      transition: transform 0.14s ease, border-color 0.15s ease;
+    }
+
+    .cat-card:hover, .cat-card:active {
+      transform: translateY(-2px);
+      border-color: var(--accent-gold);
+    }
+
+    .cat-card.random-mix {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.35), rgba(245, 158, 11, 0.28));
+      border-color: rgba(251, 191, 36, 0.6);
+    }
+
+    .cat-card.add-custom {
+      border: 2px dashed rgba(251, 191, 36, 0.5);
+      background: rgba(15, 23, 42, 0.6);
+    }
+
+    .cat-icon {
+      font-size: 2.2rem;
+      line-height: 1;
+    }
+
+    .cat-name {
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .cat-count {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: rgba(0, 0, 0, 0.3);
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    .custom-actions {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      display: flex;
+      gap: 4px;
+    }
+
+    .icon-mini-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Ready / Countdown Screen */
+    #screen-ready {
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 18px;
+    }
+
+    .ready-card {
+      background: rgba(30, 41, 59, 0.92);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      border-radius: 24px;
+      padding: 24px 32px;
+      max-width: 620px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .countdown-num {
+      font-size: 5.5rem;
+      font-weight: 900;
+      color: var(--accent-gold-light);
+      line-height: 1;
+      display: none;
+    }
+
+    .tilt-hints {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      flex-wrap: wrap;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .tilt-hint-pill {
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* Gameplay Screen */
+    #screen-play {
+      justify-content: space-between;
+      transition: background 0.18s ease;
+    }
+
+    #screen-play.flash-correct {
+      background: #059669 !important;
+    }
+
+    #screen-play.flash-pass {
+      background: #e11d48 !important;
+    }
+
+    .play-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .timer-badge {
+      font-size: 1.8rem;
+      font-weight: 900;
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid var(--accent-gold);
+      color: var(--accent-gold-light);
+      padding: 4px 18px;
+      border-radius: 16px;
+      min-width: 96px;
+      text-align: center;
+    }
+
+    .timer-badge.urgent {
+      border-color: var(--accent-rose);
+      color: #fda4af;
+      animation: pulseUrgent 0.6s infinite alternate;
+    }
+
+    @keyframes pulseUrgent {
+      from { transform: scale(1); }
+      to { transform: scale(1.07); }
+    }
+
+    .score-pill {
+      font-size: 1.1rem;
+      font-weight: 800;
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+      padding: 6px 16px;
+      border-radius: 14px;
+    }
+
+    .word-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px;
+    }
+
+    .word-display {
+      font-size: clamp(2.4rem, 7.5vw, 5.2rem);
+      font-weight: 900;
+      line-height: 1.2;
+      text-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+      max-width: 92vw;
+      word-break: break-word;
+    }
+
+    .status-feedback {
+      font-size: 1.4rem;
+      font-weight: 800;
+      margin-top: 8px;
+      min-height: 2rem;
+      opacity: 0.95;
+    }
+
+    .play-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .play-action-btn {
+      flex: 1;
+      max-width: 240px;
+      padding: 14px 20px;
+      font-size: 1.2rem;
+      border-radius: 16px;
+    }
+
+    /* Results Screen */
+    #screen-results {
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .results-header {
+      text-align: center;
+    }
+
+    .results-score {
+      font-size: 2.6rem;
+      font-weight: 900;
+      color: var(--accent-gold-light);
+    }
+
+    .results-list {
+      width: 100%;
+      max-width: 760px;
+      flex: 1;
+      overflow-y: auto;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 12px 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 8px;
+      align-content: start;
+    }
+
+    .result-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .result-item.correct {
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+    }
+
+    .result-item.pass {
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      color: #fda4af;
+    }
+
+    .results-footer {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.82);
+      backdrop-filter: blur(8px);
+      z-index: 500;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #111827;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 20px;
+      padding: 20px 24px;
+      width: 100%;
+      max-width: 520px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h3 {
+      color: var(--accent-gold-light);
+      font-size: 1.2rem;
+    }
+
+    .form-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-row label {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .tilt-gauge {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(30, 41, 59, 0.7);
+      padding: 10px 14px;
+      border-radius: 12px;
+    }
+
+    /* =========================================================
+       VIBRANT PARTY THEME & CONFETTI OVERRIDES
+       ========================================================= */
+    @keyframes partyGradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    @keyframes neonPulse {
+      0%, 100% { box-shadow: 0 0 18px rgba(236, 72, 153, 0.45), 0 0 36px rgba(139, 92, 246, 0.3); }
+      50% { box-shadow: 0 0 26px rgba(6, 182, 212, 0.6), 0 0 48px rgba(250, 204, 21, 0.4); }
+    }
+
+    @keyframes popWord {
+      0% { transform: scale(0.84) rotate(-1.5deg); opacity: 0.4; }
+      70% { transform: scale(1.04) rotate(0.5deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    html, body {
+      background: linear-gradient(125deg, #1a0933 0%, #3b0764 25%, #0f172a 50%, #1e1b4b 75%, #311042 100%);
+      background-size: 300% 300%;
+      animation: partyGradientShift 14s ease infinite;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .brand-logo {
+      background: linear-gradient(135deg, #ff0080 0%, #ff8c00 50%, #facc15 100%);
+      color: #fff;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+      animation: neonPulse 3s infinite;
+    }
+
+    .brand-title h1 {
+      background: linear-gradient(90deg, #facc15, #f472b6, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #facc15 0%, #f97316 55%, #ec4899 100%);
+      color: #ffffff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 6px 24px rgba(236, 72, 153, 0.45);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #00f5a0 0%, #00d9f5 100%);
+      color: #06281e;
+      font-weight: 900;
+      box-shadow: 0 6px 24px rgba(0, 245, 160, 0.45);
+    }
+
+    .btn-rose {
+      background: linear-gradient(135deg, #ff0844 0%, #ffb199 100%);
+      color: #ffffff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 6px 24px rgba(255, 8, 68, 0.45);
+    }
+
+    .pill-btn.active {
+      background: linear-gradient(135deg, #ec4899, #8b5cf6);
+      color: #fff;
+      box-shadow: 0 2px 12px rgba(236, 72, 153, 0.5);
+    }
+
+    /* Vibrant multi-color category cards */
+    .cat-card {
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(8px);
+    }
+
+    .cat-card:nth-child(6n+1) {
+      background: linear-gradient(145deg, rgba(236, 72, 153, 0.36), rgba(88, 28, 135, 0.78));
+      border-color: rgba(244, 114, 182, 0.55);
+    }
+    .cat-card:nth-child(6n+2) {
+      background: linear-gradient(145deg, rgba(14, 165, 233, 0.36), rgba(30, 58, 138, 0.78));
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+    .cat-card:nth-child(6n+3) {
+      background: linear-gradient(145deg, rgba(245, 158, 11, 0.38), rgba(154, 52, 18, 0.78));
+      border-color: rgba(251, 191, 36, 0.6);
+    }
+    .cat-card:nth-child(6n+4) {
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.36), rgba(6, 78, 59, 0.78));
+      border-color: rgba(52, 211, 153, 0.55);
+    }
+    .cat-card:nth-child(6n+5) {
+      background: linear-gradient(145deg, rgba(168, 85, 247, 0.38), rgba(59, 7, 100, 0.78));
+      border-color: rgba(192, 132, 252, 0.55);
+    }
+    .cat-card:nth-child(6n+6) {
+      background: linear-gradient(145deg, rgba(244, 63, 94, 0.38), rgba(136, 19, 55, 0.78));
+      border-color: rgba(251, 113, 133, 0.55);
+    }
+
+    .cat-card.random-mix {
+      background: linear-gradient(135deg, rgba(255, 0, 128, 0.45), rgba(250, 204, 21, 0.4), rgba(6, 182, 212, 0.45));
+      border: 2px solid #facc15;
+      animation: neonPulse 3.2s infinite;
+    }
+
+    .ready-card {
+      background: linear-gradient(145deg, rgba(49, 16, 66, 0.92), rgba(15, 23, 42, 0.94));
+      border: 2px solid rgba(236, 72, 153, 0.6);
+      animation: neonPulse 3s infinite;
+    }
+
+    .word-stage {
+      width: 100%;
+      padding: 4px 0;
+      background: radial-gradient(circle at center, rgba(236, 72, 153, 0.16) 0%, rgba(56, 189, 248, 0.08) 45%, transparent 75%);
+      border-radius: 28px;
+    }
+
+    .word-display {
+      color: #ffffff !important;
+      background: none !important;
+      -webkit-background-clip: border-box !important;
+      -webkit-text-fill-color: #ffffff !important;
+      font-size: clamp(3.4rem, 11vw, 7.6rem) !important;
+      font-weight: 900 !important;
+      line-height: 1.15 !important;
+      letter-spacing: -0.01em;
+      width: 96vw;
+      max-width: 96vw;
+      padding: 0 2vw;
+      text-shadow:
+        0 4px 18px rgba(0, 0, 0, 0.78),
+        0 0 32px rgba(236, 72, 153, 0.55) !important;
+      filter: none !important;
+    }
+
+    .word-display.long-phrase {
+      font-size: clamp(2.4rem, 7.2vw, 5.2rem) !important;
+      line-height: 1.2 !important;
+    }
+
+    .word-display.medium-phrase {
+      font-size: clamp(2.9rem, 9vw, 6.4rem) !important;
+      line-height: 1.18 !important;
+    }
+
+    .word-display.pop-anim {
+      animation: popWord 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #screen-play.flash-correct {
+      background: radial-gradient(circle, #10b981 0%, #047857 100%) !important;
+    }
+
+    #screen-play.flash-pass {
+      background: radial-gradient(circle, #f43f5e 0%, #be123c 100%) !important;
+    }
+
+    .timer-badge {
+      border-color: #f472b6;
+      box-shadow: 0 0 18px rgba(244, 114, 182, 0.45);
+    }
+
+    .results-score {
+      background: linear-gradient(90deg, #facc15, #f472b6, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+  </style>
+
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Portrait Orientation Prompt -->
+  <div id="portrait-overlay">
+    <div class="phone-rotate-icon">📱</div>
+    <h2 style="color:#fbbf24;font-size:1.5rem;">لف الموبايل بالعرض (Landscape)</h2>
+    <p style="color:#cbd5e1;max-width:340px;line-height:1.6;">
+      اللعبة مصممة للوضع الأفقي عشان الكلمة تظهر بوضوح على جبهتك والتحكم بالجيروسكوب يشتغل بدقة.
+    </p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+      <button type="button" class="btn btn-gold" data-action="fullscreen">⛶ تفعيل ملء الشاشة بالعرض</button>
+      <button type="button" class="btn btn-dark" data-action="dismiss-portrait">كمل اللعب كده (تخطي)</button>
+    </div>
+  </div>
+
+  <!-- HOME SCREEN -->
+  <section id="screen-home" class="screen active">
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-logo">؟</div>
+        <div class="brand-title">
+          <h1>إيه الكلمة؟</h1>
+          <span>Heads Up! Egypt — 700+ بطاقة مصرية</span>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="pill-group" id="timer-selector" aria-label="مدة الجولة">
+          <button type="button" class="pill-btn" data-time="30">30ث</button>
+          <button type="button" class="pill-btn active" data-time="60">60ث</button>
+          <button type="button" class="pill-btn" data-time="90">90ث</button>
+          <button type="button" class="pill-btn" data-time="120">120ث</button>
+        </div>
+
+        <div class="pill-group" id="mode-selector" aria-label="نظام اللعب">
+          <button type="button" class="pill-btn active" data-mode="solo">فردي</button>
+          <button type="button" class="pill-btn" data-mode="teams">فريقين</button>
+        </div>
+
+        <button type="button" class="btn btn-dark" data-action="reset-used" title="تصفير الكلمات المستخدمة">🔄 <span id="used-counter">0</span></button>
+        <button type="button" class="btn btn-dark active" id="music-toggle-btn" data-action="toggle-music" title="موسيقى الحفلة">🎵 موسيقى: شغالة</button>
+        <button type="button" class="btn btn-dark" data-action="open-settings" title="معايرة الجيروسكوب والإعدادات">⚙️ معايرة</button>
+        <button type="button" class="btn btn-dark" data-action="fullscreen" title="ملء الشاشة">⛶</button>
+      </div>
+    </header>
+
+    <!-- Team Scoreboard Bar -->
+    <div class="team-bar" id="team-bar">
+      <div class="team-box active-turn" id="team-box-0">
+        <span>🏆</span>
+        <input type="text" id="team-name-0" value="الفريق الأول" aria-label="اسم الفريق الأول" />
+        <span class="team-score-badge" id="team-score-0">0</span>
+      </div>
+      <div style="font-weight:800;color:#fbbf24;font-size:0.9rem;" id="turn-indicator">الدور على: الفريق الأول</div>
+      <div class="team-box" id="team-box-1">
+        <span>🔥</span>
+        <input type="text" id="team-name-1" value="الفريق التاني" aria-label="اسم الفريق التاني" />
+        <span class="team-score-badge" id="team-score-1">0</span>
+      </div>
+      <button type="button" class="btn btn-dark" style="padding:5px 10px;font-size:0.8rem;" data-action="reset-teams">تصفير النقاط</button>
+    </div>
+
+    <!-- Categories Grid -->
+    <main class="categories-grid" id="categories-grid"></main>
+  </section>
+
+  <!-- READY / COUNTDOWN SCREEN -->
+  <section id="screen-ready" class="screen">
+    <div class="ready-card">
+      <div id="ready-cat-icon" style="font-size:3rem;">🎬</div>
+      <h2 id="ready-cat-title" style="font-size:1.7rem;color:#fbbf24;">أفلام مصرية</h2>
+      <p id="ready-turn-label" style="color:#38bdf8;font-weight:800;display:none;"></p>
+      <p id="ready-instruction" style="color:#cbd5e1;font-size:1rem;line-height:1.5;">
+        حط الموبايل على جبهتك والشاشة لبره ناحية صحابك!
+      </p>
+      <div class="tilt-hints">
+        <div class="tilt-hint-pill">⬇️ ميل الموبايل لتحت = <strong style="color:#10b981;">صح!</strong></div>
+        <div class="tilt-hint-pill">⬆️ ميل الموبايل لفوق = <strong style="color:#f43f5e;">باص</strong></div>
+      </div>
+      <div class="countdown-num" id="countdown-num">3</div>
+      <div id="ready-actions" style="display:flex;gap:12px;margin-top:8px;">
+        <button type="button" class="btn btn-gold" style="font-size:1.1rem;padding:12px 26px;" data-action="start-countdown">🚀 ابدأ الجولة دلوقتي!</button>
+        <button type="button" class="btn btn-dark" data-action="go-home">رجوع</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- GAMEPLAY SCREEN -->
+  <section id="screen-play" class="screen">
+    <div class="play-hud">
+      <button type="button" class="btn btn-dark" data-action="abort-round">✖ إنهاء</button>
+      <div class="timer-badge" id="play-timer">60</div>
+      <div class="score-pill">الصح: <span id="play-score">0</span></div>
+    </div>
+
+    <div class="word-stage">
+      <div class="word-display" id="word-display">الكلمة</div>
+      <div class="status-feedback" id="status-feedback"></div>
+    </div>
+
+    <div class="play-controls">
+      <button type="button" class="btn btn-rose play-action-btn" data-action="trigger-pass">❌ باص (Pass)</button>
+      <span style="color:#94a3b8;font-size:0.85rem;text-align:center;">ميل الموبايل أو اضغط الأزرار</span>
+      <button type="button" class="btn btn-emerald play-action-btn" data-action="trigger-correct">✅ صح! (Correct)</button>
+    </div>
+  </section>
+
+  <!-- RESULTS SCREEN -->
+  <section id="screen-results" class="screen">
+    <div class="results-header">
+      <h2 style="color:#94a3b8;font-size:1.1rem;" id="results-subtitle">انتهى الوقت!</h2>
+      <div class="results-score">جبت <span id="results-total">0</span> صح!</div>
+    </div>
+
+    <div class="results-list" id="results-list"></div>
+
+    <div class="results-footer">
+      <button type="button" class="btn btn-gold" data-action="play-again">🔁 العب نفس الفئة تاني</button>
+      <button type="button" class="btn btn-dark" data-action="go-home">🏠 اختيار فئة تانية</button>
+    </div>
+  </section>
+
+  <!-- SETTINGS & GYRO CALIBRATION MODAL -->
+  <div class="modal-backdrop" id="modal-settings">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>⚙️ إعدادات ومعايرة الجيروسكوب</h3>
+        <button type="button" class="btn btn-dark" style="padding:6px 12px;" data-action="close-modals">✕</button>
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <div style="font-weight:800;">عكس اتجاه الميل (Flip Tilt Axis)</div>
+          <div style="font-size:0.8rem;color:#94a3b8;">فعّله لو لقيت الميل لتحت بيعمل باص والعكس</div>
+        </div>
+        <input type="checkbox" id="invert-axis-checkbox" style="width:22px;height:22px;accent-color:#f59e0b;" />
+      </div>
+
+      <div class="form-row">
+        <label for="sensitivity-range">زاوية الحساسية: <span id="sensitivity-val" style="color:#fbbf24;">32°</span></label>
+        <input type="range" id="sensitivity-range" min="18" max="50" value="32" />
+      </div>
+
+      <div class="switch-row">
+        <div style="font-weight:800;">🎵 موسيقى الحفلة (Party Beat)</div>
+        <input type="checkbox" id="music-checkbox" checked style="width:22px;height:22px;accent-color:#ec4899;" />
+      </div>
+
+      <div class="switch-row">
+        <div style="font-weight:800;">🔊 المؤثرات الصوتية</div>
+        <input type="checkbox" id="sound-checkbox" checked style="width:22px;height:22px;accent-color:#f59e0b;" />
+      </div>
+
+      <div class="tilt-gauge">
+        <span>اختبار المستشعر المباشر:</span>
+        <span id="live-tilt-readout" style="color:#38bdf8;">في انتظار حركة الموبايل...</span>
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button type="button" class="btn btn-gold" data-action="request-gyro">📡 تفعيل إذن المستشعر</button>
+        <button type="button" class="btn btn-dark" data-action="close-modals">حفظ وإغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOM DECK BUILDER MODAL -->
+  <div class="modal-backdrop" id="modal-custom">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="custom-modal-title">➕ إضافة فئة مخصصة</h3>
+        <button type="button" class="btn btn-dark" style="padding:6px 12px;" data-action="close-modals">✕</button>
+      </div>
+
+      <input type="hidden" id="custom-deck-id" value="" />
+
+      <div style="display:flex;gap:10px;">
+        <div class="form-row" style="width:80px;">
+          <label for="custom-deck-icon">الأيقونة</label>
+          <input type="text" id="custom-deck-icon" value="🎯" maxlength="4" style="text-align:center;font-size:1.3rem;" />
+        </div>
+        <div class="form-row" style="flex:1;">
+          <label for="custom-deck-name">اسم الفئة</label>
+          <input type="text" id="custom-deck-name" placeholder="مثال: صحاب الشلة / كورة مصرية" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label for="custom-deck-words">الكلمات (اكتب كل كلمة في سطر أو افصل بينهم بفاصلة)</label>
+        <textarea id="custom-deck-words" rows="6" placeholder="محمد صلاح&#10;أبو تريكة&#10;الخطيب&#10;شيكابالا"></textarea>
+      </div>
+
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button type="button" class="btn btn-dark" data-action="close-modals">إلغاء</button>
+        <button type="button" class="btn btn-gold" data-action="save-custom-deck">💾 حفظ الفئة</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* =========================================================
+       7 BUILT-IN EGYPTIAN CATEGORIES (100 WORDS EACH = 700 WORDS)
+       ========================================================= */
+    const BUILTIN_CATEGORIES = [
+      {
+        id: 'movies',
+        name: 'أفلام مصرية',
+        icon: '🎬',
+        words: [
+          'الناصر صلاح الدين', 'إسماعيلية رايح جاي', 'صعيدي في الجامعة الأمريكية', 'اللمبي', 'عسل أسود',
+          'الجزيرة', 'الفيل الأزرق', 'تيتو', 'مافيا', 'إبراهيم الأبيض',
+          'كده رضا', 'جعلتني مجرماً', 'ألف مبروك', 'إكس لارج', 'بلبل حيران',
+          'آسف على الإزعاج', 'ظرف طارق', 'مطب صناعي', 'زكي شان', 'الباشا تلميذ',
+          'بوحة', 'عوكل', 'اللي بالي بالك', 'كتكوت', 'مرجان أحمد مرجان',
+          'التجربة الدنماركية', 'الإرهاب والكباب', 'طيور الظلام', 'المنسي', 'اللعب مع الكبار',
+          'شمس الزناتي', 'الهلفوت', 'المشبوه', 'حنفي الأبهة', 'سلام يا صاحبي',
+          'العار', 'الكيف', 'جري الوحوش', 'البيضة والحجر', 'البريء',
+          'سواق الأتوبيس', 'زوجة رجل مهم', 'أرض الخوف', 'الكيت كات', 'إسكندرية ليه',
+          'المصير', 'باب الحديد', 'الأرض', 'دعاء الكروان', 'بين القصرين',
+          'قصر الشوق', 'السكرية', 'بداية ونهاية', 'الزوجة الثانية', 'مراتي مدير عام',
+          'إشاعة حب', 'عائلة زيزي', 'الأيدي الناعمة', 'شارع الحب', 'أبي فوق الشجرة',
+          'رد قلبي', 'في بيتنا رجل', 'الشموع السوداء', 'صغيرة على الحب', 'معبودة الجماهير',
+          'خلي بالك من زوزو', 'أميرة حبي أنا', 'أفواه وأرانب', 'إمبراطورية ميم', 'البحث عن فضيحة',
+          'أونكل زيزو حبيبي', 'يارب ولد', 'رمضان مبروك أبو العلمين حمودة', 'الدادة دودي', 'طير إنت',
+          'لا تراجع ولا استسلام', 'سيما علي بابا', 'الحرب العالمية الثالثة', 'بنك الحظ', 'نادي الرجال السري',
+          'كيرة والجن', 'ولاد رزق', 'الخلية', 'البدلة', 'لف ودوران',
+          'خيال مآتة', 'واحد صعيدي', 'حصل خير', 'سمير وشهير وبهير', 'بنات العم',
+          'ورقة شفرة', 'الرهينة', 'ملاكي إسكندرية', 'حرب أطاليا', 'السلم والثعبان',
+          'سهر الليالي', 'أحلى الأوقات', 'تيمور وشفيقة', 'عمر وسلمى', 'هي فوضى',
+          'حين ميسرة', 'عمارة يعقوبيان', 'رسائل البحر', 'واحد صفر', '1000 مبروك'
+        ]
+      },
+      {
+        id: 'tv',
+        name: 'مسلسلات وبرامج',
+        icon: '📺',
+        words: [
+          'لن أعيش في جلباب أبي', 'ليالي الحلمية', 'رأفت الهجان', 'المال والبنون', 'الشهد والدموع',
+          'بكيزة وزغلول', 'يوميات ونيس', 'عائلة الحاج متولي', 'العطار والسبع بنات', 'الضوء الشارد',
+          'ذئاب الجبل', 'البخيل وأنا', 'ضمير أبلة حكمت', 'أرابيسك', 'زيزينيا',
+          'بوابة الحلواني', 'أم كلثوم', 'حديث الصباح والمساء', 'يتربى في عزو', 'عباس الأبيض في اليوم الأسود',
+          'الليل وآخره', 'أين قلبي', 'الحقيقة والسراب', 'العار', 'الباطنية',
+          'راجل وست ستات', 'تامر وشوقية', 'العيادة', 'الكبير أوي', 'خلصانة بشياكة',
+          'نيللي وشريهان', 'لهفة', 'في اللالا لاند', 'بدل الحدوتة تلاتة', 'الوصية',
+          'بـ 100 وش', 'الاختيار', 'كلبش', 'الأسطورة', 'البرنس',
+          'جعفر العمدة', 'زلزال', 'نسر الصعيد', 'موسى', 'تحت الوصاية',
+          'فاتن أمل حربي', 'لعبة نيوتن', 'هذا المساء', 'جراند أوتيل', 'طريقي',
+          'ونوس', 'الخواجة عبد القادر', 'دهشة', 'شيخ العرب همام', 'الرحايا',
+          'أفراح القبة', 'سابع جار', 'أبو العروسة', 'حكايات بنات', 'عايزة أتجوز',
+          'إمبراطورية ميم', 'أشغال شقة', 'الصفارة', 'كامل العدد', 'مسار إجباري',
+          'الحشاشين', 'المداح', 'حق عرب', 'نعمة الأفوكاتو', 'أعلى نسبة مشاهدة',
+          'بكار', 'بوجي وطمطم', 'عالم سمسم', 'فطوطة', 'فوازير نيللي',
+          'فوازير شريهان', 'الكاميرا الخفية لإبراهيم نصر', 'حسين على الهوا', 'رامز قلب الأسد', 'صاحبة السعادة',
+          'معكم منى الشاذلي', 'البرنامج لباسم يوسف', 'الدحيح', 'أبلة فاهيتا', 'الحكيم في بيتك',
+          'العلم والإيمان', 'سر الأرض', 'حديث الروح', 'اخترنا لك', 'نادي السينما',
+          'صباح الخير يا مصر', 'البيت بيتك', 'العاشرة مساءً', 'الحكاية', 'كلام الناس',
+          'من سيربح المليون', 'القاهرة اليوم', 'أهلاً بالستات', 'ست الحسن', 'التاسعة'
+        ]
+      },
+      {
+        id: 'food',
+        name: 'أكلات ومشروبات مصرية',
+        icon: '🍲',
+        words: [
+          'كشري', 'فول مدمس', 'طعمية', 'ملوخية', 'محشي ورق عنب',
+          'محشي كرنب', 'محشي بتنجان', 'فتة بالخل والثوم', 'حمام محشي', 'بط بالبرتقال',
+          'مسقعة بالبشاميل', 'بامية باللحمة', 'قلقاس بالسلق', 'بسلة بالجزر', 'فاصوليا بيضا',
+          'كوارع', 'ممبار', 'فشة وكرشة', 'عكاوي طاجن', 'ورقة لحمة',
+          'كبدة إسكندراني', 'سجق بلدي', 'حواوشي', 'فطير مشلتت', 'عسل أسود وطحينة',
+          'جبنة قديمة ومش', 'جبنة قريش', 'بيض بالبسطرمة', 'شكشوكة', 'بابا غنوج',
+          'سلطة بلدي', 'مخلل لفت وليمون', 'رنجة وفسيخ', 'ملوحة', 'سمك بلطي مشوي',
+          'سمك بوري سنجاري', 'صيادية سمك', 'جمبري مقلي', 'كاليماري محشي', 'شوربة سي فود',
+          'شوربة عدس', 'شوربة لسان عصفور', 'أرز معمر', 'أرز بالشعرية', 'مكرونة بشاميل',
+          'رقاق باللحمة المفرومة', 'جلاش باللحمة', 'كفتة مشوية على الفحم', 'كباب حلة', 'شاورما مصري',
+          'فتة شاورما', 'فول بالسجق', 'بطاطس محمرة', 'بتنجان مخلل', 'دقة وشطة',
+          'أم علي', 'رز بلبن', 'مهلبية', 'بسبوسة بالقشطة', 'كنافة بالمانجا',
+          'كنافة نابلسية', 'قطايف بالمكسرات', 'زلابية', 'بلح الشام', 'صوابع زينب',
+          'مشبك دمياطي', 'حلاوة المولد', 'سمسمية وحمصية', 'عاشوراء', 'قرع عسل بالبشاميل',
+          'بطاطا مشوية', 'حمص الشام', 'ترمس وحلبة', 'ذرة مشوي', 'لب سوري',
+          'قصب سكر', 'تمر هندي', 'عرقسوس', 'سوبيا', 'خروب',
+          'قمر الدين', 'كركديه ساقع', 'عناب', 'شاي بالنعناع', 'شاي كشري',
+          'قهوة تركي سادة', 'قهوة مظبوط', 'سحلب بالمكسرات', 'حلبة معقودة', 'مغات',
+          'يانسون دافي', 'كاكاو باللبن', 'عصير مانجا إسماعلاوي', 'عصير جوافة باللبن', 'ليمون بالنعناع',
+          'عيش بلدي', 'عيش شمسي', 'قرص طرية بالعجوة', 'كحك العيد', 'بيتي فور وغريبة'
+        ]
+      },
+      {
+        id: 'celebs',
+        name: 'مشاهير ونجوم',
+        icon: '⭐',
+        words: [
+          'عادل إمام', 'أم كلثوم', 'عبد الحليم حافظ', 'محمد صلاح', 'أحمد زكي',
+          'سعاد حسني', 'فاتن حمامة', 'عمر الشريف', 'رشدي أباظة', 'إسماعيل ياسين',
+          'فؤاد المهندس', 'شويكار', 'سمير غانم', 'دلال عبد العزيز', 'دنيا سمير غانم',
+          'إيمي سمير غانم', 'أحمد حلمي', 'منى زكي', 'كريم عبد العزيز', 'أحمد السقا',
+          'محمد هنيدي', 'علاء ولي الدين', 'محمد سعد', 'هاني رمزي', 'أشرف عبد الباقي',
+          'يحيى الفخراني', 'نور الشريف', 'محمود عبد العزيز', 'حسين فهمي', 'محمود ياسين',
+          'عزت العلايلي', 'توفيق الدقن', 'استيفان روستي', 'عبد الفتاح القصري', 'ماري منيب',
+          'زينات صدقي', 'عبد السلام النابلسي', 'شكري سرحان', 'صلاح ذو الفقار', 'أحمد مظهر',
+          'كمال الشناوي', 'أنور وجدي', 'ليلى مراد', 'شادية', 'صباح',
+          'فريد الأطرش', 'محمد عبد الوهاب', 'بليغ حمدي', 'سيد درويش', 'محمد منير',
+          'عمرو دياب', 'تامر حسني', 'شيرين عبد الوهاب', 'أنغام', 'أصالة',
+          'حماقي', 'بهاء سلطان', 'حكيم', 'أحمد عدوية', 'ويجز',
+          'مروان بابلو', 'أبيوسف', 'كايروكي', 'أمير عيد', 'حمزة نمرة',
+          'نجيب محفوظ', 'طه حسين', 'عباس العقاد', 'توفيق الحكيم', 'يوسف إدريس',
+          'أحمد شوقي', 'حافظ إبراهيم', 'أحمد زويل', 'مجدي يعقوب', 'فاروق الباز',
+          'مصطفى محمود', 'محمد متولي الشعراوي', 'سميرة موسى', 'هدى شعراوي', 'طلعت حرب',
+          'محمد أبو تريكة', 'محمود الخطيب', 'حسن شحاتة', 'حسام حسن', 'عصام الحضري',
+          'أحمد حسام ميدو', 'شيكابالا', 'حازم إمام', 'وائل جمعة', 'أحمد فتحي',
+          'بيج رامي', 'هداية ملاك', 'فريال أشرف', 'أحمد الجندي', 'نور الشربيني',
+          'يوسف شاهين', 'وحيد حامد', 'أسامة أنور عكاشة', 'مروان حامد', 'تامر محسن'
+        ]
+      },
+      {
+        id: 'proverbs',
+        name: 'أمثال شعبية',
+        icon: '🗣️',
+        words: [
+          'اللي اتلسع من الشوربة ينفخ في الزبادي', 'القرش الأبيض ينفع في اليوم الأسود', 'باب النجار مخلع', 'القرد في عين أمه غزال', 'اللي بيته من إزاز ميحدفش الناس بالطوب',
+          'داري على شمعتك تقيد', 'الجار قبل الدار', 'الصبر مفتاح الفرج', 'عصفور في اليد خير من عشرة على الشجرة', 'اللي فات مات',
+          'على قد لحافك مد رجليك', 'امشي عدل يحتار عدوك فيك', 'اللي اختشوا ماتوا', 'يا خبر بفلوس بكرة يبقى ببلاش', 'الطمع يقل ما جمع',
+          'المية تكذب الغطاس', 'اسأل مجرب ولا تسأل طبيب', 'اللي ميعرفش يقول عدس', 'ديل الكلب عمره ما يتعدل', 'حبيبك يبلعلك الزلط وعدوك يتمنالك الغلط',
+          'أقلب القدرة على فمها تطلع البنت لأمها', 'ضربني وبكى وسبقني واشتكى', 'لا في العير ولا في النفير', 'جه يكحلها عماها', 'يديك الحلق للي بلا ودان',
+          'اللي على راسه بطحة يحسس عليها', 'زي الأطرش في الزفة', 'كلام الليل مدهون بزبدة يطلع عليه النهار يسيح', 'يا بخت من زار وخفف', 'أكل ومرعى وقلة صنعة',
+          'اللي أوله شرط آخره نور', 'اتلم المتعوس على خايب الرجا', 'اللي إيده في المية مش زي اللي إيده في النار', 'فاقد الشيء لا يعطيه', 'ربنا عرفوه بالعقل',
+          'المركب اللي ليها ريسين تغرق', 'ما محبة إلا بعد عداوة', 'اللي يخاف من العفريت يطلعله', 'الغايب حجته معاه', 'إن غاب القط العب يا فار',
+          'اللي معاه قرش ومحيره يجيب حمام ويطيره', 'بصلة المحب خروف', 'أعز الولد ولد الولد', 'الضفر ميطلعش من اللحم', 'الدم عمره ما يبقى مية',
+          'خد الأصيلة ولو على الحصيرة', 'يا مآمنة للرجال يا مآمنة للمية في الغربال', 'كتر السلام يقل المعرفة', 'العتاب على قد المحبة', 'اللي ياكل لوحده يزور',
+          'إيد لوحدها متسقفش', 'الجيش قالك اتصرف', 'الحركة بركة', 'الوقت كالسيف', 'العين بصيرة والإيد قصيرة',
+          'اللي يبص لفوق تتعب رقبته', 'كل تأخيرة وفيها خيرة', 'اربط الحمار مطرح ما يعوز صاحبه', 'اللي يجي في الريش بقشيش', 'مفيش دخان من غير نار',
+          'الحيطان ليها ودان', 'لسانك حصانك إن صنته صانك', 'السكوت علامة الرضا', 'خير الكلام ما قل ودل', 'الكتاب باين من عنوانه',
+          'أهل مكة أدرى بشعابها', 'تمخض الجبل فولد فأراً', 'رجعت ريما لعادتها القديمة', 'لا يلدغ المؤمن من جحر مرتين', 'اللي يزرع الشوك ميجنيش عنب',
+          'من شب على شيء شاب عليه', 'الجواب باين من عنوانه', 'صاحب بالين كداب', 'اللي يعيش ياما يشوف', 'أدعي على ابني وأكره اللي يقول آمين',
+          'خنفسة شافت ولادها على الحيط قالت ده لولي ملضوم في خيط', 'اللي معندوش كبير يشتريله كبير', 'كله عند العرب صابون', 'الدنيا دوارة', 'من فات قديمه تاه',
+          'يا واخد القرد على ماله يروح المال ويفضل القرد على حاله', 'حاميها حراميها', 'عشم إبليس في الجنة', 'تيجي تصيده يصيدك', 'الفاضي يعمل قاضي',
+          'اللي يسأل ميتوهش', 'كل فولة وليها كيال', 'الرزق يحب الخفية', 'ساعة لقلبك وساعة لربك', 'المكتوب مفيش منه مهروب',
+          'رضا الناس غاية لا تدرك', 'اخطب لبنتك ولا تخطبش لابنك', 'اللي يرشك بالمية رشه بالدم', 'لا تعايرني ولا أعايرك الهم طايلني وطايلك', 'جبت الأقرع يونسني كشف راسه وخوفني',
+          'اللي يعمل نفسه سبع ياكلوه الديابة', 'ناس ليها بخت وناس ليها ترتر', 'الشاطرة تغزل برجل حمار', 'ما طار طير وارتفع إلا كما طار وقع', 'أول القصيدة كفر'
+        ]
+      },
+      {
+        id: 'places',
+        name: 'أماكن ومعالم في مصر',
+        icon: '🏛️',
+        words: [
+          'أهرامات الجيزة', 'أبو الهول', 'برج القاهرة', 'قلعة صلاح الدين', 'خان الخليلي',
+          'شارع المعز', 'الأزهر الشريف', 'مسجد الحسين', 'مسجد محمد علي', 'مسجد السلطان حسن',
+          'المتحف المصري بالتحرير', 'المتحف المصري الكبير', 'متحف الحضارة', 'قصر البارون', 'قصر عابدين',
+          'قصر المنتزه', 'قلعة قايتباي', 'مكتبة الإسكندرية', 'كوبري ستانلي', 'محطة الرمل',
+          'بحري والأنفوشي', 'المعمورة', 'سيدي عبد الرحمن', 'مارينا الساحل الشمالي', 'مرسى مطروح',
+          'واحة سيوة', 'شرم الشيخ', 'خليج نعمة', 'دهب والبلو هول', 'طابا ونويبع',
+          'سانت كاترين', 'جبل موسى', 'رأس محمد', 'الغردقة', 'الجونة',
+          'سهل حشيش', 'مرسى علم', 'الأقصر', 'معبد الكرنك', 'معبد الأقصر',
+          'وادي الملوك', 'معبد حتشبسوت', 'أسوان', 'معبد أبو سمبل', 'السد العالي',
+          'جزيرة فيلة', 'قرية غرب سهيل النوبية', 'جزيرة النباتات', 'إدفو وكوم أمبو', 'بورسعيد',
+          'معدية بورفؤاد', 'جبل الملح ببورفؤاد', 'الإسماعيلية', 'قناة السويس', 'السويس',
+          'العين السخنة', 'الجلالة', 'رأس سدر', 'فيوم ووادي الريان', 'تونس بالفيوم',
+          'بحيرة قارون', 'وادي الحيتان', 'المنصورة', 'رأس البر', 'اللسان برأس البر',
+          'دمياط', 'طنطا ومسجد السيد البدوي', 'المحلة الكبرى', 'الزقازيق', 'العاشر من رمضان',
+          'شبين الكوم', 'بنها', 'دمنهور', 'كفر الشيخ', 'بلطيم',
+          'المنيا وتل العمارنة', 'أسيوط', 'سوهاج وأبيدوس', 'قنا ومعبد دندرة', 'الوادي الجديد',
+          'الواحات البحرية', 'الصحراء البيضاء', 'الصحراء السوداء', 'الفرافرة', 'الداخلة والخارجة',
+          'وسط البلد القاهرة', 'ميدان التحرير', 'ميدان طلعت حرب', 'الزمالك', 'المعادي',
+          'مصر الجديدة', 'الكوربة', 'مدينة نصر', 'التجمع الخامس', 'الشيخ زايد',
+          'مدينة 6 أكتوبر', 'دريم بارك', 'القرية الفرعونية', 'حديقة الأزهر', 'ممشى أهل مصر'
+        ]
+      },
+      {
+        id: 'items',
+        name: 'حيوانات وحاجات مصرية',
+        icon: '🐪',
+        words: [
+          'جمل', 'حمار', 'جاموسة', 'تمساح النيل', 'أبو قردان',
+          'هدهد', 'صقر حورس', 'ثعلب الفنك', 'جعران فرعوني', 'قط بلدي',
+          'كلب بلدي', 'حمام زاجل', 'بط بلدي', 'وزة', 'أرنب',
+          'توك توك', 'ميكروباص', 'مترو الأنفاق', 'ترام الإسكندرية', 'حنطور',
+          'فلوكة في النيل', 'معدية', 'طاولة وزهر', 'دومينو', 'كوتشينة',
+          'شيشة', 'براد شاي ألومنيوم', 'كنكة قهوة نحاس', 'كوباية شاي خماسين', 'صينية نحاس',
+          'قلة فخار', 'زير مية', 'طاجن فخار', 'هون نحاس', 'مقشة قش',
+          'شبشب بصباع', 'جلابية بلدي', 'طربوش', 'منديل بأويه', 'عباية كرداسة',
+          'فانوس رمضان', 'مدفع الإفطار', 'مسحراتي', 'زينة رمضان', 'سبحة',
+          'سجادة صلاة', 'راديو ترانزستور', 'تليفزيون أبيض وأسود', 'أريال فوق السطح', 'أنبوبة بوتاجاز',
+          'سخان غاز', 'مروحة سقف', 'تكييف صحراوي', 'كولمن مية', 'ترمس شاي',
+          'شنطة السوق', 'قفص عيش', 'عربية فول', 'عربية كشري', 'عربية بطاطا',
+          'عربية ترمس', 'مكوجي رجل', 'بواب العمارة', 'سايس', 'كمسري الأتوبيس',
+          'تذكرة مترو', 'جنيه مصري فضة', 'عشرة جنيه بلاستيك', 'شلن وبريزة', 'قرش صاغ',
+          'طابع بريد', 'بطاقة تموين', 'بطاقة رقم قومي', 'جواز سفر مصري', 'ختم النسر',
+          'ورقة دمغة', 'كراسة مربعات', 'قلم رصاص بأستيكة', 'مسطرة', 'مقلمة',
+          'شنطة مدرسة', 'لانش بوكس', 'زمزمية', 'صفارة حكم', 'كورة شراب',
+          'عجلة سباق', 'طيارة ورق', 'بلية', 'نحلة خشب', 'عروسة المولد',
+          'حصان المولد', 'زمارة العيد', 'بومب وصواريخ', 'كحك بسكر', 'طبق خشاف',
+          'ورق بردي', 'مفتاح الحياة عنخ', 'مسلة فرعونية', 'تمثال توت عنخ آمون', 'قناع ذهبي'
+        ]
+      }
+    ];
+
+    /* =========================================================
+       STATE & STORAGE
+       ========================================================= */
+    const STORAGE_KEYS = {
+      CUSTOM_DECKS: 'ehelkelma_custom_decks_v1',
+      USED_WORDS: 'ehelkelma_used_words_v1',
+      SETTINGS: 'ehelkelma_settings_v1',
+      TEAMS: 'ehelkelma_teams_v1'
+    };
+
+    const state = {
+      roundDuration: 60,
+      gameMode: 'solo', // 'solo' | 'teams'
+      teams: [
+        { name: 'الفريق الأول', score: 0 },
+        { name: 'الفريق التاني', score: 0 }
+      ],
+      currentTeamIndex: 0,
+      customDecks: [],
+      usedWords: new Set(),
+      settings: {
+        invertAxis: false,
+        sensitivity: 32,
+        soundEnabled: true,
+        musicEnabled: true
+      },
+      selectedCategoryId: null,
+      selectedCategoryName: '',
+      selectedCategoryIcon: '',
+      roundDeck: [],
+      currentWord: '',
+      roundResults: [],
+      roundScore: 0,
+      timeLeft: 60,
+      timerInterval: null,
+      countdownInterval: null,
+      isPlaying: false,
+      isCountingDown: false,
+      gyro: {
+        supported: false,
+        permissionGranted: false,
+        baselineAngle: null,
+        lastRelativeAngle: 0,
+        neutralReady: true,
+        cooldownUntil: 0
+      }
+    };
+
+    function loadPersistedState() {
+      try {
+        const rawDecks = localStorage.getItem(STORAGE_KEYS.CUSTOM_DECKS);
+        if (rawDecks) state.customDecks = JSON.parse(rawDecks) || [];
+      } catch (e) {}
+
+      try {
+        const rawUsed = localStorage.getItem(STORAGE_KEYS.USED_WORDS);
+        if (rawUsed) state.usedWords = new Set(JSON.parse(rawUsed) || []);
+      } catch (e) {}
+
+      try {
+        const rawSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+        if (rawSettings) {
+          Object.assign(state.settings, JSON.parse(rawSettings) || {});
+        }
+      } catch (e) {}
+
+      try {
+        const rawTeams = localStorage.getItem(STORAGE_KEYS.TEAMS);
+        if (rawTeams) {
+          const parsed = JSON.parse(rawTeams);
+          if (Array.isArray(parsed) && parsed.length === 2) {
+            state.teams = parsed;
+          }
+        }
+      } catch (e) {}
+    }
+
+    function saveCustomDecks() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.CUSTOM_DECKS, JSON.stringify(state.customDecks));
+      } catch (e) {}
+    }
+
+    function saveUsedWords() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.USED_WORDS, JSON.stringify(Array.from(state.usedWords)));
+      } catch (e) {}
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+      } catch (e) {}
+    }
+
+    function saveTeams() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.TEAMS, JSON.stringify(state.teams));
+      } catch (e) {}
+    }
+
+    /* =========================================================
+       WEB AUDIO SYNTHESIZER (NO EXTERNAL AUDIO FILES REQUIRED)
+       ========================================================= */
+    let audioCtx = null;
+
+    function ensureAudio() {
+      if (!state.settings.soundEnabled) return null;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(function () {});
+        }
+      } catch (e) {}
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type, delay, gainVal) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime + (delay || 0);
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(gainVal || 0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      } catch (e) {}
+    }
+
+    const sfx = {
+      tick: function () { playTone(660, 0.08, 'triangle', 0, 0.18); },
+      urgentTick: function () { playTone(880, 0.09, 'square', 0, 0.15); },
+      go: function () {
+        playTone(523.25, 0.12, 'triangle', 0, 0.25);
+        playTone(783.99, 0.25, 'triangle', 0.11, 0.28);
+      },
+      correct: function () {
+        playTone(587.33, 0.11, 'sine', 0, 0.28);
+        playTone(880, 0.22, 'sine', 0.09, 0.3);
+      },
+      pass: function () {
+        playTone(349.23, 0.14, 'sawtooth', 0, 0.18);
+        playTone(261.63, 0.22, 'sawtooth', 0.11, 0.18);
+      },
+      end: function () {
+        playTone(523.25, 0.14, 'triangle', 0, 0.25);
+        playTone(659.25, 0.14, 'triangle', 0.13, 0.25);
+        playTone(783.99, 0.14, 'triangle', 0.26, 0.25);
+        playTone(1046.5, 0.35, 'triangle', 0.39, 0.3);
+      }
+    };
+
+    /* =========================================================
+       PROCEDURAL EGYPTIAN PARTY / MAQSOUM & FUNK SYNTH ENGINE
+       ========================================================= */
+    // 64-step (4-bar) longer Egyptian Party / Shaabi-Hijaz theme (~8.2 seconds per loop before variation)
+    const PARTY_BASS_64 = [
+      // Bar 1 (E Hijaz groove)
+      82.41, 0, 82.41, 87.31,   103.83, 0, 110.00, 0,
+      123.47, 0, 130.81, 123.47, 103.83, 0, 87.31, 0,
+      // Bar 2 (Call & response turnaround)
+      82.41, 0, 110.00, 123.47, 130.81, 0, 123.47, 110.00,
+      103.83, 0, 87.31, 82.41,   73.42, 0, 82.41, 0,
+      // Bar 3 (Lifted chorus / celebration phrase)
+      110.00, 0, 110.00, 123.47, 130.81, 0, 146.83, 0,
+      164.81, 0, 146.83, 130.81, 123.47, 0, 110.00, 0,
+      // Bar 4 (Festive drop & drum fill build)
+      87.31, 0, 103.83, 110.00,  123.47, 0, 130.81, 0,
+      123.47, 110.00, 103.83, 87.31, 82.41, 0, 82.41, 82.41
+    ];
+
+    const PARTY_LEAD_64 = [
+      // Bar 1: Classic Hijaz hook
+      329.63, 0, 415.30, 440.00,  493.88, 0, 440.00, 415.30,
+      349.23, 0, 415.30, 349.23,  329.63, 293.66, 329.63, 0,
+      // Bar 2: Extended festive answer
+      440.00, 0, 493.88, 523.25,  587.33, 0, 523.25, 493.88,
+      440.00, 415.30, 349.23, 329.63, 293.66, 0, 329.63, 0,
+      // Bar 3: High-energy party refrain
+      523.25, 0, 523.25, 587.33,  659.25, 0, 587.33, 523.25,
+      493.88, 0, 440.00, 493.88,  523.25, 493.88, 440.00, 0,
+      // Bar 4: Cascading party run into fill
+      415.30, 0, 440.00, 493.88,  523.25, 0, 587.33, 659.25,
+      587.33, 523.25, 493.88, 440.00, 415.30, 329.63, 415.30, 440.00
+    ];
+
+    const partyMusic = {
+      timer: null,
+      step: 0,
+      isRunning: false,
+      start: function () {
+        if (state.settings.musicEnabled === false) return;
+        const ctx = ensureAudioForMusic();
+        if (!ctx) return;
+        if (this.isRunning) return;
+        this.isRunning = true;
+        this.step = 0;
+        const self = this;
+        this.timer = setInterval(function () {
+          if (state.settings.musicEnabled === false) {
+            self.stop();
+            return;
+          }
+          self.playStep(self.step);
+          self.step = (self.step + 1) % 64;
+        }, 128);
+      },
+      stop: function () {
+        this.isRunning = false;
+        if (this.timer) {
+          clearInterval(this.timer);
+          this.timer = null;
+        }
+      },
+      playStep: function (s) {
+        const ctx = ensureAudioForMusic();
+        if (!ctx) return;
+        const barStep = s % 16;
+        const intensity = state.isPlaying ? 1.15 : 0.78;
+
+        // Tabla / Maqsoum kick + extra excitement in bars 3 & 4
+        const kicks = (s >= 32)
+          ? [0, 3, 6, 8, 11, 14]
+          : [0, 3, 8, 11];
+        if (kicks.indexOf(barStep) !== -1) {
+          playMusicDrum(118, 42, 0.16, 0.16 * intensity);
+        }
+
+        // Clap / Tak + energetic 16th-note drum roll at end of 4-bar phrase
+        if (barStep === 4 || barStep === 12) {
+          playMusicSnare(0.11, 0.11 * intensity);
+        } else if (s >= 58 && (barStep === 10 || barStep === 11 || barStep === 13 || barStep === 14 || barStep === 15)) {
+          playMusicSnare(0.06, 0.08 * intensity);
+        } else if (barStep === 14 || barStep === 15) {
+          playMusicSnare(0.06, 0.055 * intensity);
+        }
+
+        // Crisp hi-hat groove
+        if (barStep % 2 === 1 || s >= 48) {
+          playMusicHat(0.04, 0.032 * intensity);
+        }
+
+        const bNote = PARTY_BASS_64[s] || 0;
+        if (bNote > 0) {
+          playMusicNote(bNote, 0.17, 'triangle', 0.11 * intensity);
+        }
+
+        const lNote = PARTY_LEAD_64[s] || 0;
+        if (lNote > 0) {
+          const wave = (s >= 32 && s < 48) ? 'sawtooth' : 'sine';
+          const vol = (wave === 'sawtooth' ? 0.042 : 0.075) * intensity;
+          playMusicNote(lNote, 0.16, wave, vol);
+        }
+      }
+    };
+
+    function ensureAudioForMusic() {
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(function () {});
+        }
+      } catch (e) {}
+      return audioCtx;
+    }
+
+    function playMusicNote(freq, dur, type, vol) {
+      const ctx = ensureAudioForMusic();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      } catch (e) {}
+    }
+
+    function playMusicDrum(startFreq, endFreq, dur, vol) {
+      const ctx = ensureAudioForMusic();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(startFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      } catch (e) {}
+    }
+
+    function playMusicSnare(dur, vol) {
+      const ctx = ensureAudioForMusic();
+      if (!ctx) return;
+      try {
+        const bufferSize = Math.floor(ctx.sampleRate * dur);
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.45));
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1400;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(vol, ctx.currentTime);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start();
+      } catch (e) {}
+    }
+
+    function playMusicHat(dur, vol) {
+      const ctx = ensureAudioForMusic();
+      if (!ctx) return;
+      try {
+        const bufferSize = Math.floor(ctx.sampleRate * dur);
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.value = 6500;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(vol, ctx.currentTime);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start();
+      } catch (e) {}
+    }
+
+    function syncMusicUI() {
+      const enabled = state.settings.musicEnabled !== false;
+      const btn = document.getElementById('music-toggle-btn');
+      if (btn) {
+        btn.classList.toggle('active', enabled);
+        btn.textContent = enabled ? '🎵 موسيقى: شغالة' : '🔇 موسيقى: صامت';
+      }
+      const cb = document.getElementById('music-checkbox');
+      if (cb) cb.checked = enabled;
+      if (enabled) {
+        partyMusic.start();
+      } else {
+        partyMusic.stop();
+      }
+    }
+
+    /* =========================================================
+       CONFETTI PARTY CELEBRATION ENGINE
+       ========================================================= */
+    const confettiParticles = [];
+    let confettiAnimId = null;
+
+    function launchConfetti(count) {
+      const canvas = document.getElementById('confetti-canvas');
+      if (!canvas) return;
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ['#facc15', '#ec4899', '#38bdf8', '#10b981', '#a855f7', '#fb923c'];
+      for (let i = 0; i < (count || 45); i++) {
+        confettiParticles.push({
+          x: Math.random() * canvas.width,
+          y: -10 - Math.random() * 60,
+          vx: (Math.random() - 0.5) * 7,
+          vy: 3 + Math.random() * 5.5,
+          size: 6 + Math.random() * 7,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 12,
+          life: 110 + Math.random() * 50
+        });
+      }
+      if (!confettiAnimId) {
+        animateConfetti();
+      }
+    }
+
+    function animateConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = confettiParticles.length - 1; i >= 0; i--) {
+        const p = confettiParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vRot;
+        p.life -= 1;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rot * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        ctx.restore();
+
+        if (p.life <= 0 || p.y > canvas.height + 20) {
+          confettiParticles.splice(i, 1);
+        }
+      }
+
+      if (confettiParticles.length > 0) {
+        confettiAnimId = requestAnimationFrame(animateConfetti);
+      } else {
+        confettiAnimId = null;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+
+    /* =========================================================
+       FULLSCREEN & LANDSCAPE ORIENTATION HELPERS
+       ========================================================= */
+    function requestFullscreenAndLandscape() {
+      try {
+        const el = document.documentElement;
+        const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+        if (req && !document.fullscreenElement && !document.webkitFullscreenElement) {
+          const p = req.call(el);
+          if (p && typeof p.then === 'function') {
+            p.then(function () {
+              lockLandscape();
+            }).catch(function () {});
+          } else {
+            lockLandscape();
+          }
+        } else {
+          lockLandscape();
+        }
+      } catch (e) {}
+    }
+
+    function lockLandscape() {
+      try {
+        if (screen.orientation && typeof screen.orientation.lock === 'function') {
+          screen.orientation.lock('landscape').catch(function () {});
+        }
+      } catch (e) {}
+    }
+
+    /* =========================================================
+       GYROSCOPE / DEVICE ORIENTATION ENGINE
+       ========================================================= */
+    function setGyroStatusText(msg, color) {
+      const readout = document.getElementById('live-tilt-readout');
+      if (readout) {
+        readout.textContent = msg;
+        if (color) readout.style.color = color;
+      }
+    }
+
+    function requestGyroPermission() {
+      attachGyroListener();
+      setGyroStatusText('⏳ جاري تفعيل المستشعر...', '#fbbf24');
+
+      try {
+        if (typeof DeviceOrientationEvent !== 'undefined' &&
+            typeof DeviceOrientationEvent.requestPermission === 'function') {
+          DeviceOrientationEvent.requestPermission()
+            .then(function (resp) {
+              if (resp === 'granted') {
+                state.gyro.permissionGranted = true;
+                attachGyroListener();
+                setGyroStatusText('✅ تم التفعيل! حرّك الموبايل الآن', '#10b981');
+              } else {
+                setGyroStatusText('⚠️ تم رفض الإذن — استخدم الأزرار أو الأسهم', '#f43f5e');
+              }
+            })
+            .catch(function () {
+              // Fallback: keep listener active for browsers/webviews that allow events directly
+              state.gyro.permissionGranted = true;
+              setGyroStatusText('📡 المستشعر نشط — حرّك الموبايل للتحقق', '#38bdf8');
+            });
+        } else {
+          state.gyro.permissionGranted = true;
+          if (state.gyro.supported) {
+            setGyroStatusText('✅ المستشعر نشط ومستعد!', '#10b981');
+          } else {
+            setGyroStatusText('📡 تم التفعيل — حرّك الموبايل أو افتح من HTTPS', '#38bdf8');
+          }
+        }
+      } catch (e) {
+        setGyroStatusText('⚠️ تعذر طلب الإذن — استخدم الأزرار أو الأسهم', '#f43f5e');
+      }
+    }
+
+    let gyroAttached = false;
+    function attachGyroListener() {
+      if (!gyroAttached) {
+        gyroAttached = true;
+        window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+        if ('ondeviceorientationabsolute' in window) {
+          window.addEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
+        }
+      }
+    }
+
+    function getLandscapePolarity() {
+      let angle = 90;
+      try {
+        if (screen.orientation && typeof screen.orientation.angle === 'number') {
+          angle = screen.orientation.angle;
+        } else if (typeof window.orientation === 'number') {
+          angle = window.orientation;
+        }
+      } catch (e) {}
+      return (angle === -90 || angle === 270) ? -1 : 1;
+    }
+
+    function computeForeheadTilt(event) {
+      if (event.gamma === null || event.gamma === undefined) return null;
+      const polarity = getLandscapePolarity();
+      const g = event.gamma;
+      let signedPitch;
+      if (polarity === 1) {
+        signedPitch = g < 0 ? (90 + g) : -(90 - g);
+      } else {
+        signedPitch = g > 0 ? (90 - g) : -(90 + g);
+      }
+
+      if (state.settings.invertAxis) {
+        signedPitch = -signedPitch;
+      }
+      return signedPitch;
+    }
+
+    function handleDeviceOrientation(event) {
+      const pitch = computeForeheadTilt(event);
+      if (pitch === null) return;
+      state.gyro.supported = true;
+
+      const readout = document.getElementById('live-tilt-readout');
+      if (readout && document.getElementById('modal-settings').classList.contains('open')) {
+        const threshold = Number(state.settings.sensitivity) || 32;
+        let label = 'محايد (' + Math.round(pitch) + '°)';
+        let col = '#38bdf8';
+        if (pitch >= threshold) { label = '⬇️ صح! (' + Math.round(pitch) + '°)'; col = '#10b981'; }
+        else if (pitch <= -threshold) { label = '⬆️ باص (' + Math.round(pitch) + '°)'; col = '#f43f5e'; }
+        readout.textContent = label;
+        readout.style.color = col;
+      }
+
+      if (state.isCountingDown) {
+        state.gyro.baselineAngle = pitch;
+        return;
+      }
+
+      if (!state.isPlaying) return;
+
+      const now = Date.now();
+      if (now < state.gyro.cooldownUntil) return;
+
+      const threshold = Number(state.settings.sensitivity) || 32;
+      const neutralZone = Math.max(12, threshold * 0.45);
+
+      if (Math.abs(pitch) <= neutralZone) {
+        state.gyro.neutralReady = true;
+        return;
+      }
+
+      if (!state.gyro.neutralReady) return;
+
+      if (pitch >= threshold) {
+        state.gyro.neutralReady = false;
+        state.gyro.cooldownUntil = now + 850;
+        registerAnswer(true);
+      } else if (pitch <= -threshold) {
+        state.gyro.neutralReady = false;
+        state.gyro.cooldownUntil = now + 850;
+        registerAnswer(false);
+      }
+    }
+
+    /* =========================================================
+       DECK POOLING & SHUFFLING
+       ========================================================= */
+    function getAllCombinedWords() {
+      const pool = [];
+      BUILTIN_CATEGORIES.forEach(function (cat) {
+        cat.words.forEach(function (w) { pool.push(w); });
+      });
+      state.customDecks.forEach(function (deck) {
+        (deck.words || []).forEach(function (w) { pool.push(w); });
+      });
+      return Array.from(new Set(pool));
+    }
+
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = copy[i];
+        copy[i] = copy[j];
+        copy[j] = tmp;
+      }
+      return copy;
+    }
+
+    function buildRoundDeck(categoryId) {
+      let words = [];
+      if (categoryId === 'random_mix') {
+        words = getAllCombinedWords();
+      } else {
+        const builtin = BUILTIN_CATEGORIES.find(function (c) { return c.id === categoryId; });
+        if (builtin) {
+          words = builtin.words.slice();
+        } else {
+          const custom = state.customDecks.find(function (c) { return c.id === categoryId; });
+          if (custom) words = (custom.words || []).slice();
+        }
+      }
+
+      const unused = words.filter(function (w) { return !state.usedWords.has(w); });
+      const source = unused.length >= 10 ? unused : words;
+      return shuffleArray(source);
+    }
+
+    /* =========================================================
+       SCREEN NAVIGATION & UI RENDERING
+       ========================================================= */
+    function showScreen(screenId) {
+      document.querySelectorAll('.screen').forEach(function (el) {
+        el.classList.remove('active');
+      });
+      const target = document.getElementById(screenId);
+      if (target) target.classList.add('active');
+    }
+
+    function renderHomeCategories() {
+      const grid = document.getElementById('categories-grid');
+      if (!grid) return;
+
+      const totalCombined = getAllCombinedWords().length;
+      let html = '';
+
+      html += `
+        <div class="cat-card random-mix" role="button" tabindex="0" data-action="select-category" data-cat-id="random_mix">
+          <div class="cat-icon">🎲</div>
+          <div class="cat-name">كوكتيل عشوائي</div>
+          <div class="cat-count">${totalCombined} كلمة من كل الفئات</div>
+        </div>
+      `;
+
+      BUILTIN_CATEGORIES.forEach(function (cat) {
+        html += `
+          <div class="cat-card" role="button" tabindex="0" data-action="select-category" data-cat-id="${cat.id}">
+            <div class="cat-icon">${cat.icon}</div>
+            <div class="cat-name">${cat.name}</div>
+            <div class="cat-count">${cat.words.length} كلمة</div>
+          </div>
+        `;
+      });
+
+      state.customDecks.forEach(function (deck) {
+        html += `
+          <div class="cat-card" role="button" tabindex="0" data-action="select-category" data-cat-id="${deck.id}">
+            <div class="custom-actions">
+              <button type="button" class="icon-mini-btn" data-action="edit-custom" data-deck-id="${deck.id}" title="تعديل">✏️</button>
+              <button type="button" class="icon-mini-btn" data-action="delete-custom" data-deck-id="${deck.id}" title="حذف">🗑️</button>
+            </div>
+            <div class="cat-icon">${deck.icon || '🎯'}</div>
+            <div class="cat-name">${escapeHtml(deck.name)}</div>
+            <div class="cat-count">${(deck.words || []).length} كلمة</div>
+          </div>
+        `;
+      });
+
+      html += `
+        <div class="cat-card add-custom" role="button" tabindex="0" data-action="open-custom-modal">
+          <div class="cat-icon">➕</div>
+          <div class="cat-name" style="color:#fbbf24;">أضف فئتك الخاصة</div>
+          <div class="cat-count">اكتب كلماتك المخصصة</div>
+        </div>
+      `;
+
+      grid.innerHTML = html;
+      updateHomeCounters();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function updateHomeCounters() {
+      const usedEl = document.getElementById('used-counter');
+      if (usedEl) usedEl.textContent = String(state.usedWords.size);
+
+      const teamBar = document.getElementById('team-bar');
+      if (teamBar) {
+        teamBar.classList.toggle('visible', state.gameMode === 'teams');
+      }
+
+      document.getElementById('team-name-0').value = state.teams[0].name;
+      document.getElementById('team-name-1').value = state.teams[1].name;
+      document.getElementById('team-score-0').textContent = String(state.teams[0].score);
+      document.getElementById('team-score-1').textContent = String(state.teams[1].score);
+
+      document.getElementById('team-box-0').classList.toggle('active-turn', state.currentTeamIndex === 0);
+      document.getElementById('team-box-1').classList.toggle('active-turn', state.currentTeamIndex === 1);
+
+      const currentTeam = state.teams[state.currentTeamIndex];
+      document.getElementById('turn-indicator').textContent = 'الدور على: ' + currentTeam.name;
+    }
+
+    /* =========================================================
+       GAME FLOW: SELECT CATEGORY -> COUNTDOWN -> PLAY -> RESULTS
+       ========================================================= */
+    function selectCategory(catId) {
+      let name = 'كوكتيل عشوائي';
+      let icon = '🎲';
+
+      if (catId !== 'random_mix') {
+        const builtin = BUILTIN_CATEGORIES.find(function (c) { return c.id === catId; });
+        if (builtin) {
+          name = builtin.name;
+          icon = builtin.icon;
+        } else {
+          const custom = state.customDecks.find(function (c) { return c.id === catId; });
+          if (!custom) return;
+          name = custom.name;
+          icon = custom.icon || '🎯';
+        }
+      }
+
+      state.selectedCategoryId = catId;
+      state.selectedCategoryName = name;
+      state.selectedCategoryIcon = icon;
+
+      document.getElementById('ready-cat-icon').textContent = icon;
+      document.getElementById('ready-cat-title').textContent = name;
+
+      const turnLabel = document.getElementById('ready-turn-label');
+      if (state.gameMode === 'teams') {
+        turnLabel.style.display = 'block';
+        turnLabel.textContent = 'دور: ' + state.teams[state.currentTeamIndex].name;
+      } else {
+        turnLabel.style.display = 'none';
+      }
+
+      document.getElementById('countdown-num').style.display = 'none';
+      document.getElementById('ready-actions').style.display = 'flex';
+      document.getElementById('ready-instruction').textContent = 'حط الموبايل على جبهتك والشاشة لبره ناحية صحابك!';
+
+      showScreen('screen-ready');
+      requestFullscreenAndLandscape();
+      requestGyroPermission();
+    }
+
+    function startCountdown() {
+      ensureAudio();
+      requestFullscreenAndLandscape();
+      requestGyroPermission();
+
+      clearInterval(state.countdownInterval);
+      state.isCountingDown = true;
+      state.gyro.baselineAngle = null;
+
+      const countEl = document.getElementById('countdown-num');
+      const actionsEl = document.getElementById('ready-actions');
+      const instEl = document.getElementById('ready-instruction');
+
+      actionsEl.style.display = 'none';
+      instEl.textContent = 'استعد... ثبت الموبايل على جبهتك!';
+      countEl.style.display = 'block';
+
+      let count = 3;
+      countEl.textContent = String(count);
+      sfx.tick();
+
+      state.countdownInterval = setInterval(function () {
+        count -= 1;
+        if (count > 0) {
+          countEl.textContent = String(count);
+          sfx.tick();
+        } else {
+          clearInterval(state.countdownInterval);
+          state.isCountingDown = false;
+          sfx.go();
+          startRound();
+        }
+      }, 950);
+    }
+
+    function startRound() {
+      state.roundDeck = buildRoundDeck(state.selectedCategoryId);
+      state.roundResults = [];
+      state.roundScore = 0;
+      state.timeLeft = state.roundDuration;
+      state.isPlaying = true;
+      state.gyro.neutralReady = true;
+      state.gyro.cooldownUntil = Date.now() + 500;
+
+      const timerEl = document.getElementById('play-timer');
+      timerEl.textContent = String(state.timeLeft);
+      timerEl.classList.remove('urgent');
+      document.getElementById('play-score').textContent = '0';
+      document.getElementById('status-feedback').textContent = '';
+
+      nextWord();
+      showScreen('screen-play');
+
+      clearInterval(state.timerInterval);
+      state.timerInterval = setInterval(function () {
+        state.timeLeft -= 1;
+        timerEl.textContent = String(Math.max(0, state.timeLeft));
+
+        if (state.timeLeft <= 10 && state.timeLeft > 0) {
+          timerEl.classList.add('urgent');
+          sfx.urgentTick();
+        }
+
+        if (state.timeLeft <= 0) {
+          finishRound();
+        }
+      }, 1000);
+    }
+
+    function nextWord() {
+      if (state.roundDeck.length === 0) {
+        state.roundDeck = buildRoundDeck(state.selectedCategoryId);
+      }
+      const word = state.roundDeck.pop() || 'انتهت الكلمات';
+      state.currentWord = word;
+      state.usedWords.add(word);
+      saveUsedWords();
+
+      const wordEl = document.getElementById('word-display');
+      wordEl.textContent = word;
+      wordEl.classList.remove('pop-anim', 'medium-phrase', 'long-phrase');
+      if (word.length > 26) {
+        wordEl.classList.add('long-phrase');
+      } else if (word.length > 14) {
+        wordEl.classList.add('medium-phrase');
+      }
+      void wordEl.offsetWidth;
+      wordEl.classList.add('pop-anim');
+    }
+
+    let flashTimeout = null;
+    function registerAnswer(isCorrect) {
+      if (!state.isPlaying) return;
+
+      state.roundResults.push({
+        word: state.currentWord,
+        correct: isCorrect
+      });
+
+      const playScreen = document.getElementById('screen-play');
+      const feedbackEl = document.getElementById('status-feedback');
+
+      clearTimeout(flashTimeout);
+      playScreen.classList.remove('flash-correct', 'flash-pass');
+
+      if (isCorrect) {
+        state.roundScore += 1;
+        document.getElementById('play-score').textContent = String(state.roundScore);
+        playScreen.classList.add('flash-correct');
+        feedbackEl.textContent = '✅ صح!';
+        sfx.correct();
+        launchConfetti(28);
+      } else {
+        playScreen.classList.add('flash-pass');
+        feedbackEl.textContent = '❌ باص';
+        sfx.pass();
+      }
+
+      flashTimeout = setTimeout(function () {
+        playScreen.classList.remove('flash-correct', 'flash-pass');
+        feedbackEl.textContent = '';
+      }, 380);
+
+      nextWord();
+    }
+
+    function finishRound() {
+      state.isPlaying = false;
+      state.isCountingDown = false;
+      clearInterval(state.timerInterval);
+      clearInterval(state.countdownInterval);
+      sfx.end();
+
+      const subtitleEl = document.getElementById('results-subtitle');
+      if (state.gameMode === 'teams') {
+        const activeTeam = state.teams[state.currentTeamIndex];
+        activeTeam.score += state.roundScore;
+        saveTeams();
+        subtitleEl.textContent = 'نتيجة جولة: ' + activeTeam.name + ' (' + state.selectedCategoryName + ')';
+        state.currentTeamIndex = state.currentTeamIndex === 0 ? 1 : 0;
+      } else {
+        subtitleEl.textContent = 'فئة: ' + state.selectedCategoryName;
+      }
+
+      document.getElementById('results-total').textContent = String(state.roundScore);
+
+      const listEl = document.getElementById('results-list');
+      if (state.roundResults.length === 0) {
+        listEl.innerHTML = '<div style="color:#94a3b8;text-align:center;grid-column:1/-1;padding:20px;">مفيش كلمات اتلعبت في الجولة دي</div>';
+      } else {
+        listEl.innerHTML = state.roundResults.map(function (item) {
+          return `
+            <div class="result-item ${item.correct ? 'correct' : 'pass'}">
+              <span>${escapeHtml(item.word)}</span>
+              <span>${item.correct ? '✅' : '❌'}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      updateHomeCounters();
+      showScreen('screen-results');
+      if (state.roundScore > 0) launchConfetti(85);
+    }
+
+    /* =========================================================
+       CUSTOM DECK CRUD
+       ========================================================= */
+    function openCustomModal(deckId) {
+      const modal = document.getElementById('modal-custom');
+      const titleEl = document.getElementById('custom-modal-title');
+      const idInput = document.getElementById('custom-deck-id');
+      const iconInput = document.getElementById('custom-deck-icon');
+      const nameInput = document.getElementById('custom-deck-name');
+      const wordsInput = document.getElementById('custom-deck-words');
+
+      if (deckId) {
+        const deck = state.customDecks.find(function (d) { return d.id === deckId; });
+        if (!deck) return;
+        titleEl.textContent = '✏️ تعديل الفئة المخصصة';
+        idInput.value = deck.id;
+        iconInput.value = deck.icon || '🎯';
+        nameInput.value = deck.name;
+        wordsInput.value = (deck.words || []).join('\n');
+      } else {
+        titleEl.textContent = '➕ إضافة فئة مخصصة';
+        idInput.value = '';
+        iconInput.value = '🎯';
+        nameInput.value = '';
+        wordsInput.value = '';
+      }
+
+      modal.classList.add('open');
+    }
+
+    function saveCustomDeckFromModal() {
+      const id = document.getElementById('custom-deck-id').value.trim();
+      const icon = document.getElementById('custom-deck-icon').value.trim() || '🎯';
+      const name = document.getElementById('custom-deck-name').value.trim();
+      const rawWords = document.getElementById('custom-deck-words').value;
+
+      if (!name) {
+        alert('من فضلك اكتب اسم الفئة');
+        return;
+      }
+
+      const words = Array.from(new Set(
+        rawWords
+          .split(/[\n,،]+/)
+          .map(function (w) { return w.trim(); })
+          .filter(Boolean)
+      ));
+
+      if (words.length < 2) {
+        alert('اكتب كلمتين على الأقل في الفئة');
+        return;
+      }
+
+      if (id) {
+        const existing = state.customDecks.find(function (d) { return d.id === id; });
+        if (existing) {
+          existing.icon = icon;
+          existing.name = name;
+          existing.words = words;
+        }
+      } else {
+        state.customDecks.push({
+          id: 'custom_' + Date.now(),
+          icon: icon,
+          name: name,
+          words: words
+        });
+      }
+
+      saveCustomDecks();
+      closeAllModals();
+      renderHomeCategories();
+    }
+
+    function deleteCustomDeck(deckId) {
+      state.customDecks = state.customDecks.filter(function (d) { return d.id !== deckId; });
+      saveCustomDecks();
+      renderHomeCategories();
+    }
+
+    function closeAllModals() {
+      document.querySelectorAll('.modal-backdrop').forEach(function (m) {
+        m.classList.remove('open');
+      });
+    }
+
+    /* =========================================================
+       CENTRALIZED EVENT LISTENERS
+       ========================================================= */
+    function bindEvents() {
+      document.addEventListener('click', function (e) {
+        const actionEl = e.target.closest('[data-action]');
+        if (!actionEl) return;
+
+        const action = actionEl.getAttribute('data-action');
+
+        if (action === 'edit-custom') {
+          e.stopPropagation();
+          openCustomModal(actionEl.getAttribute('data-deck-id'));
+          return;
+        }
+
+        if (action === 'delete-custom') {
+          e.stopPropagation();
+          deleteCustomDeck(actionEl.getAttribute('data-deck-id'));
+          return;
+        }
+
+        switch (action) {
+          case 'fullscreen':
+            requestFullscreenAndLandscape();
+            break;
+          case 'dismiss-portrait':
+            document.getElementById('portrait-overlay').classList.add('dismissed');
+            break;
+          case 'select-category':
+            selectCategory(actionEl.getAttribute('data-cat-id'));
+            break;
+          case 'open-custom-modal':
+            openCustomModal(null);
+            break;
+          case 'save-custom-deck':
+            saveCustomDeckFromModal();
+            break;
+          case 'toggle-music':
+            state.settings.musicEnabled = !(state.settings.musicEnabled !== false);
+            saveSettings();
+            syncMusicUI();
+            break;
+          case 'open-settings':
+            requestGyroPermission();
+            document.getElementById('modal-settings').classList.add('open');
+            break;
+          case 'request-gyro':
+            requestGyroPermission();
+            break;
+          case 'close-modals':
+            closeAllModals();
+            break;
+          case 'reset-used':
+            state.usedWords.clear();
+            saveUsedWords();
+            updateHomeCounters();
+            break;
+          case 'reset-teams':
+            state.teams[0].score = 0;
+            state.teams[1].score = 0;
+            state.currentTeamIndex = 0;
+            saveTeams();
+            updateHomeCounters();
+            break;
+          case 'start-countdown':
+            startCountdown();
+            break;
+          case 'abort-round':
+            finishRound();
+            break;
+          case 'trigger-correct':
+            registerAnswer(true);
+            break;
+          case 'trigger-pass':
+            registerAnswer(false);
+            break;
+          case 'play-again':
+            if (state.selectedCategoryId) selectCategory(state.selectedCategoryId);
+            break;
+          case 'go-home':
+            clearInterval(state.timerInterval);
+            clearInterval(state.countdownInterval);
+            state.isPlaying = false;
+            state.isCountingDown = false;
+            renderHomeCategories();
+            showScreen('screen-home');
+            break;
+        }
+      });
+
+      document.getElementById('timer-selector').addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-time]');
+        if (!btn) return;
+        state.roundDuration = Number(btn.getAttribute('data-time')) || 60;
+        this.querySelectorAll('.pill-btn').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+      });
+
+      document.getElementById('mode-selector').addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-mode]');
+        if (!btn) return;
+        state.gameMode = btn.getAttribute('data-mode') || 'solo';
+        this.querySelectorAll('.pill-btn').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        updateHomeCounters();
+      });
+
+      document.getElementById('team-name-0').addEventListener('input', function () {
+        state.teams[0].name = this.value.trim() || 'الفريق الأول';
+        saveTeams();
+        updateHomeCounters();
+      });
+
+      document.getElementById('team-name-1').addEventListener('input', function () {
+        state.teams[1].name = this.value.trim() || 'الفريق التاني';
+        saveTeams();
+        updateHomeCounters();
+      });
+
+      const invertCheckbox = document.getElementById('invert-axis-checkbox');
+      invertCheckbox.checked = Boolean(state.settings.invertAxis);
+      invertCheckbox.addEventListener('change', function () {
+        state.settings.invertAxis = this.checked;
+        saveSettings();
+      });
+
+      const sensRange = document.getElementById('sensitivity-range');
+      const sensVal = document.getElementById('sensitivity-val');
+      sensRange.value = String(state.settings.sensitivity || 32);
+      sensVal.textContent = sensRange.value + '°';
+      sensRange.addEventListener('input', function () {
+        state.settings.sensitivity = Number(this.value);
+        sensVal.textContent = this.value + '°';
+        saveSettings();
+      });
+
+      const musicCheckbox = document.getElementById('music-checkbox');
+      musicCheckbox.checked = state.settings.musicEnabled !== false;
+      musicCheckbox.addEventListener('change', function () {
+        state.settings.musicEnabled = this.checked;
+        saveSettings();
+        syncMusicUI();
+      });
+
+      const soundCheckbox = document.getElementById('sound-checkbox');
+      soundCheckbox.checked = state.settings.soundEnabled !== false;
+      soundCheckbox.addEventListener('change', function () {
+        state.settings.soundEnabled = this.checked;
+        saveSettings();
+      });
+
+      // Auto-start upbeat party music on first interaction if enabled
+      ['pointerdown', 'keydown'].forEach(function (evtName) {
+        document.addEventListener(evtName, function () {
+          if (state.settings.musicEnabled !== false && !partyMusic.isRunning) {
+            partyMusic.start();
+          }
+        }, { passive: true });
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (!state.isPlaying) return;
+        if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          registerAnswer(true);
+        } else if (e.key === 'ArrowUp' || e.key === 'Escape') {
+          e.preventDefault();
+          registerAnswer(false);
+        }
+      });
+    }
+
+    if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+
+    loadPersistedState();
+    renderHomeCategories();
+    bindEvents();
+    syncMusicUI();
+    attachGyroListener();
+  })();
+  </script>
+</body>
+</html>
