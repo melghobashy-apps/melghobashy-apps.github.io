@@ -1,8 +1,9 @@
-const CACHE = 'eh-el-kelma-v1';
+const CACHE = 'eh-el-kelma-v2';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  './install.js',
   './icon-192.svg',
   './icon-192.png',
   './icon-512.png',
