@@ -8,6 +8,8 @@ const ST={new:'جديدة',doing:'قيد التنفيذ',review:'بانتظار 
 const STK=Object.keys(ST);
 const AV={ready:['جاهز','#1fa971'],busy:['مشغول','#e6a100'],away:['غير متاح','#98a2b3']};
 const TYPE={human:'موظف حقيقي',avatar:'شخصية عرض',ai:'مساعد AI'};
+const AI_WORKER='https://virtual-office-ai.melghobashy.workers.dev/api/work';
+const aiConnected=()=>AI_WORKER.indexOf('REPLACE_WORKER_URL')===-1;
 const STAGES=['جديد','تم التواصل','عرض مُرسل','تفاوض','تم الإغلاق'];
 
 function seed(){
@@ -130,7 +132,8 @@ function taskCard(t,full){
  (b?'<div class="row" style="margin-top:6px">'+
   (i>0?'<button class="b" data-act="st" data-id="'+t.id+'" data-v="'+STK[i-1]+'">→ '+ST[STK[i-1]]+'</button>':'')+
   (i<3?'<button class="b p" data-act="st" data-id="'+t.id+'" data-v="'+STK[i+1]+'">'+ST[STK[i+1]]+' ←</button>':'')+
-  '<button class="b" data-act="ho" data-id="'+t.id+'">تسليم</button><button class="b" data-act="et" data-id="'+t.id+'">تعديل</button></div>':'')+'</div>';
+  '<button class="b" data-act="ho" data-id="'+t.id+'">تسليم</button><button class="b" data-act="et" data-id="'+t.id+'">تعديل</button>'+
+  (((person(t.ownerId)||{}).type==='ai'&&aiConnected())?'<button class="b" data-act="airun" data-id="'+t.id+'">⚡ نفّذ بالوكيل</button>':'')+'</div>':'')+'</div>';
 }
 
 /* ---------- tabs ---------- */
@@ -163,13 +166,40 @@ function vTasks(){
  let h=mode()==='client'?'<div class="mut" style="margin-bottom:6px">تشوف مشروعك ومخرجاتك فقط.</div>':'<div class="row" style="margin-bottom:8px">'+(mode()==='owner'?'<button class="b p" data-act="nt">+ مهمة جديدة</button>':'')+'<span class="mut">'+v.length+' مهمة</span></div>';
  STK.forEach(k=>{const a=v.filter(t=>t.status===k);h+='<div class="kcol"><h4>'+ST[k]+' ('+a.length+')</h4>'+a.map(t=>taskCard(t,true)).join('')+'</div>'});
  return h}
+function aiPanel(p){
+ if(!aiConnected())return '<div class="card" style="margin-top:8px;background:#fff8e6;border-color:#f3dc9c">وكيل AI غير مربوط بخدمة تنفيذ.</div>';
+ return '<div class="card" style="margin-top:8px;background:#eefbf3;border-color:#bfe8cf">'+
+ '<div class="row"><span class="tag ok">متصل</span><b>وكيل AI شغال فعلاً</b></div>'+
+ '<div class="mut" style="margin:4px 0">اكتب طلبك والوكيل هيجهّز مسودة أو خطوات. الناتج مسودة بتحتاج مراجعتك، ومفيش حاجة بتتبعت بره التطبيق.</div>'+
+ '<div class="row"><input type="text" id="ai-ask" placeholder="مثال: جهّز مسودة رد على عميل" style="flex:1;min-width:140px;font:inherit;padding:7px;border:1px solid var(--line);border-radius:8px"><button class="b p" data-act="aichat" data-id="'+p.id+'">نفّذ</button></div>'+
+ '<div class="row" style="margin-top:4px"><button class="b" data-act="aichat" data-id="'+p.id+'" data-q="لخّص وضع القسم النهاردة من المهام الحالية">لخّص الوضع</button><button class="b" data-act="aichat" data-id="'+p.id+'" data-q="اقترح 3 خطوات عملية للقسم هالأسبوع">اقترح خطوات</button></div>'+
+ '<div id="ai-out" style="margin-top:6px"></div></div>';
+}
+async function aiRun(pid,msg,task){
+ const p=person(pid);if(!p)return;
+ const out=task?$('#ai-task-out'):$('#ai-out');
+ if(out)out.innerHTML='<div class="mut">الوكيل بيشتغل… (أول طلب ممكن ياخد ثواني)</div>';
+ const sys='أنت '+p.name+'، '+p.title+' في شركة "'+S.company+'". مسؤول عن قسم '+p.depts.map(x=>(dept(x)||{}).name).join('، ')+'. مسؤولياتك: '+(p.resp||'-')+'. بتسلّم لـ: '+(p.delivers||'-')+'. رد بالعربية بلهجة مصرية بسيطة وواضحة، عملي ومختصر، وجهّز مسودة قابلة للاستخدام أو خطوات مرقمة. متدّعيش إنك نفذت أي إجراء خارجي أو بعتت حاجة.';
+ const open=S.tasks.filter(t=>t.status!=='done').map(t=>'- '+t.title+' ('+ST[t.status]+'، مسؤول: '+pname(t.ownerId)+'، موعد: '+t.due+')').join('\n');
+ const prompt=(task?('المهمة: '+task.title+'\nالمشروع: '+task.project+'\nالمخرج المطلوب: '+(task.deliverable||'-')+'\nالموعد: '+task.due+'\n\nجهّز مسودة المخرج المطلوب كاملة، ولو المخرج مش نصي حط خطة تنفيذ مرقمة.'):('المهام المفتوحة في الشركة:\n'+open+'\n\nطلب المالك: '+msg));
+ try{
+  const r=await fetch(AI_WORKER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({system:sys,prompt})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||j.error)throw new Error(j.error||('HTTP '+r.status));
+  const txt=j.text||'';
+  window._lastAI={text:txt,taskId:task?task.id:null,pid};
+  if(out)out.innerHTML='<div class="card" style="background:#fff;margin:6px 0"><div class="mut">مسودة الوكيل — بتحتاج مراجعتك قبل الاعتماد:</div><div style="white-space:pre-wrap;margin-top:4px">'+esc(txt)+'</div>'+
+   (task?'<div class="row" style="margin-top:6px"><button class="b p" data-act="aisave" data-id="'+task.id+'">سجّل في سجل المهمة وانقلها للمراجعة</button></div>':'')+
+   '<div class="row" style="margin-top:6px"><button class="b" data-act="aicopy">نسخ النص</button></div></div>';
+ }catch(e){if(out)out.innerHTML='<div class="tag bad">الوكيل مش قادر يرد دلوقتي: '+esc(e.message)+' — جرّب تاني بعد شوية.</div>'}
+}
 function personCard(p){
  const ts=S.tasks.filter(t=>t.ownerId===p.id&&t.status!=='done');
  const last=Math.max(p.updated||0,...S.tasks.filter(t=>t.ownerId===p.id).map(t=>t.updated||0));
  const a=AV[p.avail]||AV.away;
  return '<div class="row"><span class="dot" style="background:'+a[1]+';width:14px;height:14px"></span><b style="font-size:17px">'+esc(p.name)+'</b><span class="tag">'+TYPE[p.type]+'</span>'+(p.demo?'<span class="tag demo">تجريبي</span>':'')+'</div>'+
  '<div class="mut">'+esc(p.title)+' · '+p.depts.map(x=>esc((dept(x)||{}).name)).join('، ')+'</div>'+
- (p.type==='ai'?'<div class="card" style="margin-top:8px;background:#fff8e6;border-color:#f3dc9c">وكيل AI معرَّف للقسم ومستعد لاستقبال المهام. <b>غير مربوط بخدمة تنفيذ فعلية</b>: لا ينفذ ولا يرسل أي شيء حتى يتم الربط. الشغل بيتسجل ويتتبع هنا.</div>':'')+
+ (p.type==='ai'?aiPanel(p):'')+
  '<div style="margin-top:8px"><b>المسؤوليات:</b> '+esc(p.resp||'—')+'</div>'+
  '<div><b>بيسلّم لـ:</b> '+esc(p.delivers||'—')+'</div>'+
  '<div><b>الحالة (تُضبط يدويًا):</b> '+a[0]+'</div>'+
@@ -200,12 +230,12 @@ function vLeads(){
  h+=S.leads.map(l=>'<div class="card"><div class="row"><b>'+esc(l.name)+'</b><span class="sp"></span>'+(l.demo?'<span class="tag demo">تجريبي</span>':'')+'<span class="tag">'+esc(l.stage)+'</span></div><div class="mut">آخر تواصل: '+esc(l.last||'—')+'</div><div>الإجراء التالي: '+esc(l.next||'—')+' <span class="mut">('+esc(l.nextDate||'—')+')</span></div><div class="row" style="margin-top:6px"><button class="b" data-act="el" data-id="'+l.id+'">تعديل</button><button class="b d" data-act="dl" data-id="'+l.id+'">حذف</button></div></div>').join('')||'<div class="mut">لا يوجد</div>';
  return h}
 function vSettings(){
- const integ=['التقويم','CRM','إدارة المهام الخارجية','الملفات','واتساب / رسائل','ربط وكلاء AI بتنفيذ فعلي','نشر محتوى'];
+ const integ=[['التقويم',0],['CRM',0],['إدارة المهام الخارجية',0],['الملفات',0],['واتساب / رسائل',0],['ربط وكلاء AI بتنفيذ فعلي',aiConnected()?1:0],['نشر محتوى',0]];
  return '<div class="card"><h3>الشركة</h3><div class="row"><button class="b" data-act="co">اسم الشركة واللون</button><label class="row"><input type="checkbox" data-act="sales" '+(S.sales?'checked':'')+'> قسم المبيعات والعملاء المحتملين</label></div></div>'+
  '<div class="card"><h3>الأقسام</h3>'+S.depts.map((d,i)=>'<div class="row" style="padding:4px 0"><span class="dot" style="background:'+d.color+'"></span>'+esc(d.name)+(d.demo?' <span class="tag demo">تجريبي</span>':'')+'<span class="sp"></span><button class="b" data-act="dup" data-id="'+d.id+'">▲</button><button class="b" data-act="ddown" data-id="'+d.id+'">▼</button><button class="b" data-act="ed" data-id="'+d.id+'">تعديل</button><button class="b d" data-act="dd" data-id="'+d.id+'">حذف</button></div>').join('')+'<button class="b p" data-act="nd" style="margin-top:6px">+ قسم</button></div>'+
  '<div class="card"><h3>الأشخاص والوكلاء</h3>'+S.people.map(p=>'<div class="row" style="padding:4px 0"><span>'+esc(p.name)+'</span><span class="tag">'+TYPE[p.type]+'</span>'+(p.demo?'<span class="tag demo">تجريبي</span>':'')+'<span class="sp"></span><button class="b" data-act="ep" data-id="'+p.id+'">تعديل</button>'+(p.owner?'':'<button class="b d" data-act="dp" data-id="'+p.id+'">حذف</button>')+'</div>').join('')+'<button class="b p" data-act="np" style="margin-top:6px">+ إضافة عضو فريق</button></div>'+
  '<div class="card"><h3>عملاء البوابة</h3>'+S.clients.map(c=>'<div class="row" style="padding:4px 0">'+esc(c.name)+' · '+esc(c.project)+'<span class="sp"></span><button class="b d" data-act="dc" data-id="'+c.id+'">حذف</button></div>').join('')+'<button class="b" data-act="nc" style="margin-top:6px">+ عميل</button><div class="mut">العميل يشوف مشروعه ومخرجاته فقط (جرّبه من قائمة "عرض كـ").</div></div>'+
- '<div class="card"><h3>التكاملات</h3>'+integ.map(i=>'<div class="row toggle"><input type="checkbox" disabled> '+i+' <span class="tag">غير متصل</span></div>').join('')+'<div class="mut">لا شيء يُرسل أو يُنشر أو يتغير خارج هذا التطبيق.</div></div>'+
+ '<div class="card"><h3>التكاملات</h3>'+integ.map(i=>'<div class="row toggle"><input type="checkbox" disabled'+(i[1]?' checked':'')+'> '+i[0]+' <span class="tag '+(i[1]?'ok':'')+'">'+(i[1]?'متصل (نموذج مجاني)':'غير متصل')+'</span></div>').join('')+'<div class="mut">وكلاء الـ AI بيشتغلوا بنموذج مجاني (Cloudflare Workers AI) بحد استخدام يومي. غير كده لا شيء يُرسل أو يُنشر أو يتغير خارج هذا التطبيق.</div></div>'+
  '<div class="card"><h3>البيانات</h3><div class="mut">محفوظة في متصفح هذا الجهاز فقط (localStorage). للنقل بين الأجهزة: تصدير ثم استيراد.</div><div class="row" style="margin-top:6px"><button class="b" data-act="exp">تصدير</button><button class="b" data-act="imp">استيراد</button><button class="b d" data-act="deldemo">حذف البيانات التجريبية</button><button class="b d" data-act="reset">إعادة ضبط كاملة</button></div></div>';
 }
 
@@ -215,7 +245,7 @@ function editPerson(id){
  const p=id?person(id):{name:'',title:'',type:'ai',depts:[S.depts[0]&&S.depts[0].id],resp:'',delivers:'',avail:'ready'};
  openForm(id?'تعديل':'عضو جديد',[
   {k:'name',l:'الاسم',v:p.name},{k:'title',l:'المسمى',v:p.title},
-  {k:'type',l:'النوع',t:'select',v:p.type,o:[['human','موظف حقيقي له حساب'],['avatar','شخصية افتراضية للعرض'],['ai','مساعد AI (غير مربوط)']]},
+  {k:'type',l:'النوع',t:'select',v:p.type,o:[['human','موظف حقيقي له حساب'],['avatar','شخصية افتراضية للعرض'],['ai','مساعد AI']]},
   {k:'depts',l:'الأقسام / الأدوار (ممكن أكتر من واحد)',t:'checks',v:p.depts,o:deptOpts()},
   {k:'resp',l:'المسؤوليات',t:'area',v:p.resp},{k:'delivers',l:'بيسلّم لمين',v:p.delivers},
   {k:'avail',l:'الحالة (يدوي)',t:'select',v:p.avail,o:Object.keys(AV).map(k=>[k,AV[k][0]])}],o=>{
@@ -232,6 +262,10 @@ function act(el){
  if(a==='et')return editTask(id);
  if(a==='nt')return editTask();
  if(a==='pp'){closeModal();return showPerson(id)}
+ if(a==='aichat'){const q=el.dataset.q||(($('#ai-ask')||{}).value||'').trim();if(!q)return alert('اكتب طلبك الأول');return aiRun(id,q,null)}
+ if(a==='airun'){const t=S.tasks.find(x=>x.id===id);if(!t)return;info('<b style="font-size:17px">⚡ تنفيذ بالوكيل: '+esc(pname(t.ownerId))+'</b>'+taskCard(t,false)+'<div id="ai-task-out"></div>','');aiRun(t.ownerId,null,t);return}
+ if(a==='aisave'){const t=S.tasks.find(x=>x.id===id);if(!t||!window._lastAI||window._lastAI.taskId!==id)return;log(t,'مسودة وكيل AI ('+pname(window._lastAI.pid)+'):\n'+window._lastAI.text.slice(0,1500));if(t.status!=='review'&&t.status!=='done'){log(t,'الحالة: '+ST[t.status]+' ← بانتظار المراجعة (مسودة AI جاهزة)');t.status='review'}touchPerson(t.ownerId);save();closeModal();render();return}
+ if(a==='aicopy'){if(window._lastAI&&navigator.clipboard)navigator.clipboard.writeText(window._lastAI.text);return}
  if(a==='avail'){const p=person(id);const k=Object.keys(AV);p.avail=k[(k.indexOf(p.avail)+1)%k.length];p.updated=Date.now();save();render();return showPerson(id)}
  if(a==='newtask'){closeModal();return editTask()}
  if(a==='sales'){S.sales=el.checked;save();return render()}
@@ -369,7 +403,7 @@ function zoneC(i){const cols=3,r=Math.floor(i/cols),c=i%cols;return[-7+c*7,0,-4+
    if(g.kind==='dept'){showDept(g.id);return}
    if(g.kind==='board'){tab='tasks';render();return}
    if(g.kind==='meeting'){const rv=visibleTasks().filter(t=>t.status==='review'||t.needsDecision);info('<b style="font-size:17px">غرفة الاجتماعات</b><div class="mut">مهام المراجعة والقرارات ('+rv.length+')</div>'+(rv.map(t=>taskCard(t)).join('')||'<div class="mut">لا يوجد</div>'));bindSheet();return}
-   if(g.kind==='reception'){const T=todayStr(),v=S.tasks.filter(t=>t.status!=='done');info('<b style="font-size:17px">'+esc(S.company)+'</b><div>المهام المفتوحة: '+v.length+' · المتأخرة: '+v.filter(t=>t.due<T).length+'</div><div>الفريق: '+S.people.length+' · الأقسام: '+S.depts.length+'</div><div class="mut" style="margin-top:6px">الوكلاء AI معرّفون لأقسامهم وجاهزون لاستقبال المهام، لكن غير مربوطين بتنفيذ فعلي.</div>');return}
+   if(g.kind==='reception'){const T=todayStr(),v=S.tasks.filter(t=>t.status!=='done');info('<b style="font-size:17px">'+esc(S.company)+'</b><div>المهام المفتوحة: '+v.length+' · المتأخرة: '+v.filter(t=>t.due<T).length+'</div><div>الفريق: '+S.people.length+' · الأقسام: '+S.depts.length+'</div><div class="mut" style="margin-top:6px">'+(aiConnected()?'وكلاء الـ AI متصلين وشغالين فعلاً: اضغط على أي وكيل، اكتب طلبك، أو نفّذ مهمة من مهامه بزر "⚡ نفّذ بالوكيل".':'الوكلاء AI معرّفون لأقسامهم لكن غير مربوطين بتنفيذ فعلي.')+'</div>');return}
   }}
  window.OFFICE={screenOf(id){let r=null;dyn.traverse(o=>{if(o.userData&&o.userData.kind==='person'&&o.userData.id===id){const v=new THREE.Vector3();o.getWorldPosition(v);v.y+=1.2;v.project(camera);const b=cv.getBoundingClientRect();r={x:b.left+(v.x+1)/2*b.width,y:b.top+(1-v.y)/2*b.height}}});return r},rebuild:build,resize,fly:flyTo,state:()=>({th,ph,rad})};
  build();resize();th=.5;ph=.8;rad=34;step();
