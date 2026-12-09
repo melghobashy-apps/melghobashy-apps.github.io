@@ -1,0 +1,382 @@
+'use strict';
+const KEY='vo_state_v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=p=>p+Math.random().toString(36).slice(2,8);
+const todayStr=(d=0)=>{const x=new Date();x.setDate(x.getDate()+d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const ST={new:'جديدة',doing:'قيد التنفيذ',review:'بانتظار المراجعة',done:'مكتملة'};
+const STK=Object.keys(ST);
+const AV={ready:['جاهز','#1fa971'],busy:['مشغول','#e6a100'],away:['غير متاح','#98a2b3']};
+const TYPE={human:'موظف حقيقي',avatar:'شخصية عرض',ai:'مساعد AI'};
+const STAGES=['جديد','تم التواصل','عرض مُرسل','تفاوض','تم الإغلاق'];
+
+function seed(){
+ const d=[
+  {id:'d_mgmt',name:'الإدارة',color:'#6c5ce7',demo:1},
+  {id:'d_ops',name:'التشغيل',color:'#0984e3',demo:1},
+  {id:'d_prod',name:'الإنتاج والتنفيذ',color:'#00b894',demo:1},
+  {id:'d_mkt',name:'التسويق والمبيعات',color:'#e17055',demo:1},
+  {id:'d_cs',name:'خدمة العملاء',color:'#fdcb6e',demo:1}];
+ const p=[
+  {id:'p_me',name:'أنا (المالك)',title:'المالك',type:'human',depts:['d_mgmt'],resp:'القرارات والموافقات النهائية',delivers:'',avail:'ready',demo:0,owner:1,updated:Date.now()},
+  {id:'p_a1',name:'وكيل الإدارة',title:'مدير الإدارة (AI)',type:'ai',depts:['d_mgmt'],resp:'تلخيص الوضع اليومي، تجهيز القرارات للمالك',delivers:'المالك',avail:'ready',demo:1,updated:Date.now()},
+  {id:'p_a2',name:'وكيل التشغيل',title:'مسؤول التشغيل (AI)',type:'ai',depts:['d_ops'],resp:'جدولة الشغل ومتابعة المواعيد والعمليات',delivers:'وكيل الإنتاج',avail:'ready',demo:1,updated:Date.now()},
+  {id:'p_a3',name:'وكيل الإنتاج',title:'مسؤول الإنتاج والتنفيذ (AI)',type:'ai',depts:['d_prod'],resp:'تنفيذ المخرجات المطلوبة ومراجعة الجودة',delivers:'وكيل خدمة العملاء',avail:'ready',demo:1,updated:Date.now()},
+  {id:'p_a4',name:'وكيل التسويق والمبيعات',title:'مسؤول التسويق والمبيعات (AI)',type:'ai',depts:['d_mkt'],resp:'العملاء المحتملين والمحتوى والعروض',delivers:'وكيل التشغيل',avail:'ready',demo:1,updated:Date.now()},
+  {id:'p_a5',name:'وكيل خدمة العملاء',title:'مسؤول خدمة العملاء (AI)',type:'ai',depts:['d_cs'],resp:'الرد على العملاء وتسليم المخرجات ومتابعة الرضا',delivers:'المالك',avail:'ready',demo:1,updated:Date.now()}];
+ const t=[
+  {id:'t1',title:'تجهيز عرض سعر للعميل التجريبي',project:'مشروع تجريبي أ',ownerId:'p_a4',due:todayStr(-2),status:'doing',deliverable:'ملف عرض سعر PDF',needsDecision:0,demo:1,updated:Date.now(),history:[]},
+  {id:'t2',title:'مراجعة جدول التسليم الأسبوعي',project:'مشروع تجريبي أ',ownerId:'p_a2',due:todayStr(0),status:'new',deliverable:'جدول محدّث',needsDecision:0,demo:1,updated:Date.now(),history:[]},
+  {id:'t3',title:'اعتماد ميزانية الحملة',project:'مشروع تجريبي ب',ownerId:'p_a1',due:todayStr(1),status:'review',deliverable:'ملخص من صفحة واحدة',needsDecision:1,demo:1,updated:Date.now(),history:[]},
+  {id:'t4',title:'إعداد المخرج النهائي للعميل',project:'مشروع تجريبي ب',ownerId:'p_a3',due:todayStr(3),status:'doing',deliverable:'ملف التسليم',needsDecision:0,demo:1,updated:Date.now(),history:[]},
+  {id:'t5',title:'الرد على استفسار العميل',project:'مشروع تجريبي أ',ownerId:'p_a5',due:todayStr(0),status:'new',deliverable:'رد مكتوب (مسودة)',needsDecision:0,demo:1,updated:Date.now(),history:[]}];
+ const l=[
+  {id:'l1',name:'عميل محتمل تجريبي 1',stage:'تم التواصل',last:todayStr(-3),next:'إرسال عرض',nextDate:todayStr(1),demo:1},
+  {id:'l2',name:'عميل محتمل تجريبي 2',stage:'تفاوض',last:todayStr(-1),next:'مكالمة متابعة',nextDate:todayStr(2),demo:1}];
+ return {company:'شركتي (اسم تجريبي)',accent:'#2f6fed',sales:true,depts:d,people:p,tasks:t,leads:l,clients:[{id:'c1',name:'عميل تجريبي',project:'مشروع تجريبي أ',demo:1}],view:{mode:'owner',id:null},entered:false};
+}
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.depts)S=seed();
+function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+const person=id=>S.people.find(p=>p.id===id);
+const dept=id=>S.depts.find(d=>d.id===id);
+const pname=id=>(person(id)||{name:'—'}).name;
+const mode=()=>S.view.mode;
+let tab='today';
+
+/* ---------- permissions ---------- */
+function visibleTasks(){
+ if(mode()==='owner')return S.tasks;
+ if(mode()==='member'){const me=person(S.view.id);if(!me)return[];return S.tasks.filter(t=>t.ownerId===me.id||(person(t.ownerId)||{depts:[]}).depts.some(x=>me.depts.includes(x)))}
+ if(mode()==='client'){const c=S.clients.find(c=>c.id===S.view.id);return c?S.tasks.filter(t=>t.project===c.project):[]}
+ return[];
+}
+const canEdit=t=>mode()==='owner'||(mode()==='member'&&t.ownerId===S.view.id);
+
+/* ---------- modal form ---------- */
+function openForm(title,fields,onSave,extra){
+ const sh=$('#sheet');
+ sh.innerHTML='<h3 style="margin:0">'+esc(title)+'</h3>'+fields.map(f=>{
+  const v=f.v==null?'':f.v;let h='<label>'+esc(f.l)+'</label>';
+  if(f.t==='select')h+='<select data-k="'+f.k+'">'+f.o.map(o=>'<option value="'+esc(o[0])+'"'+(o[0]===v?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>';
+  else if(f.t==='area')h+='<textarea rows="3" data-k="'+f.k+'">'+esc(v)+'</textarea>';
+  else if(f.t==='checks')h+='<div class="chk" data-k="'+f.k+'">'+f.o.map(o=>'<label><input type="checkbox" value="'+esc(o[0])+'"'+((v||[]).includes(o[0])?' checked':'')+'>'+esc(o[1])+'</label>').join('')+'</div>';
+  else if(f.t==='bool')h='<label style="display:flex;gap:6px;align-items:center;color:var(--ink)"><input type="checkbox" data-k="'+f.k+'"'+(v?' checked':'')+'>'+esc(f.l)+'</label>';
+  else h+='<input type="'+(f.t||'text')+'" data-k="'+f.k+'" value="'+esc(v)+'">';
+  return h}).join('')+
+  '<div class="row" style="margin-top:12px"><button class="b p" id="fsave">حفظ</button><button class="b" id="fcancel">إلغاء</button>'+(extra||'')+'</div>';
+ openedAt=Date.now();$('#modal').classList.add('show');
+ $('#fcancel').onclick=closeModal;
+ $('#fsave').onclick=()=>{
+  const o={};
+  sh.querySelectorAll('[data-k]').forEach(el=>{
+   const k=el.dataset.k;
+   if(el.classList.contains('chk'))o[k]=[...el.querySelectorAll('input:checked')].map(i=>i.value);
+   else if(el.type==='checkbox')o[k]=el.checked;
+   else o[k]=el.value.trim()});
+  if(onSave(o)!==false)closeModal()};
+}
+function closeModal(){$('#modal').classList.remove('show')}
+let openedAt=0;$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&Date.now()-openedAt>500)closeModal()});
+function info(html,btns){$('#sheet').innerHTML=html+'<div class="row" style="margin-top:12px">'+(btns||'')+'<button class="b" id="fcancel">إغلاق</button></div>';openedAt=Date.now();$('#modal').classList.add('show');$('#fcancel').onclick=closeModal}
+
+/* ---------- task ops ---------- */
+function log(t,txt){t.history.push({ts:Date.now(),text:txt});t.updated=Date.now()}
+function touchPerson(id){const p=person(id);if(p)p.updated=Date.now()}
+function setStatus(id,st){
+ const t=S.tasks.find(x=>x.id===id);if(!t||!canEdit(t))return;
+ log(t,'الحالة: '+ST[t.status]+' ← '+ST[st]+' (بواسطة '+viewName()+')');t.status=st;touchPerson(t.ownerId);save();render()}
+function viewName(){return mode()==='owner'?'المالك':mode()==='member'?pname(S.view.id):'العميل'}
+function editTask(id){
+ const t=id?S.tasks.find(x=>x.id===id):{title:'',project:'',ownerId:S.people[0]&&S.people[0].id,due:todayStr(1),status:'new',deliverable:'',needsDecision:0};
+ if(!t)return;
+ openForm(id?'تعديل مهمة':'مهمة جديدة',[
+  {k:'title',l:'العنوان',v:t.title},{k:'project',l:'المشروع',v:t.project},
+  {k:'ownerId',l:'المسؤول عن التسليم (واحد فقط)',t:'select',v:t.ownerId,o:S.people.map(p=>[p.id,p.name])},
+  {k:'due',l:'الموعد',t:'date',v:t.due},
+  {k:'status',l:'الحالة',t:'select',v:t.status,o:STK.map(k=>[k,ST[k]])},
+  {k:'deliverable',l:'المخرج المطلوب',v:t.deliverable},
+  {k:'needsDecision',l:'بانتظار قرار المالك',t:'bool',v:t.needsDecision}],o=>{
+  if(!o.title){alert('اكتب عنوان المهمة');return false}
+  if(!o.ownerId){alert('اختار مسؤول');return false}
+  if(id){
+   if(o.ownerId!==t.ownerId){alert('تغيير المسؤول يتم من زر "تسليم لقسم/شخص" لحفظ بيانات التسليم');return false}
+   const oldStatus=t.status;Object.assign(t,o);if(oldStatus!==o.status)log(t,'الحالة: '+ST[oldStatus]+' ← '+ST[o.status]);else log(t,'تم تعديل المهمة')}
+  else S.tasks.push(Object.assign({id:uid('t'),history:[{ts:Date.now(),text:'تم إنشاء المهمة'}],updated:Date.now(),demo:0},o));
+  touchPerson(o.ownerId);save();render()},
+  id&&mode()==='owner'?'<button class="b d" id="fdel">حذف المهمة</button>':'');
+ const del=$('#fdel');if(del)del.onclick=()=>{if(confirm('حذف المهمة؟')){S.tasks=S.tasks.filter(x=>x.id!==id);save();closeModal();render()}};
+}
+function handoff(id){
+ const t=S.tasks.find(x=>x.id===id);if(!t||!canEdit(t))return;
+ openForm('تسليم المهمة',[
+  {k:'toId',l:'يُسلَّم إلى (المسؤول الجديد)',t:'select',v:t.ownerId,o:S.people.map(p=>[p.id,p.name+' — '+(p.depts.map(x=>(dept(x)||{}).name).join('، '))])},
+  {k:'delivered',l:'إيه اللي اتسلّم؟',t:'area'},
+  {k:'next',l:'الخطوة الجاية على مين وإيه هي؟',t:'area'}],o=>{
+  if(o.toId===t.ownerId){alert('اختار شخص مختلف');return false}
+  if(!o.delivered){alert('اكتب إيه اللي اتسلّم');return false}
+  log(t,'تسليم من '+pname(t.ownerId)+' إلى '+pname(o.toId)+' | المُسلَّم: '+o.delivered+' | الخطوة الجاية: '+(o.next||'—'));
+  t.ownerId=o.toId;touchPerson(o.toId);save();render()});
+}
+function taskCard(t,full){
+ const od=t.status!=='done'&&t.due<todayStr(),isClient=mode()==='client';
+ const b=!isClient&&canEdit(t);
+ const i=STK.indexOf(t.status);
+ return '<div class="task"><div class="row"><b>'+esc(t.title)+'</b><span class="sp"></span>'+(t.demo?'<span class="tag demo">تجريبي</span>':'')+(t.needsDecision&&!isClient?'<span class="tag bad">قرار المالك</span>':'')+'</div>'+
+ '<div class="mut">'+esc(t.project)+(isClient?'':' · المسؤول: '+esc(pname(t.ownerId)))+' · الموعد: '+esc(t.due)+(od?' <span class="tag bad">متأخرة</span>':'')+' · <span class="tag">'+ST[t.status]+'</span></div>'+
+ '<div class="mut">المخرج: '+esc(t.deliverable||'—')+'</div>'+
+ (full&&!isClient&&t.history.length?'<div class="mut" style="margin-top:4px">'+t.history.slice(-4).map(h=>'• '+esc(h.text)).join('<br>')+'</div>':'')+
+ (b?'<div class="row" style="margin-top:6px">'+
+  (i>0?'<button class="b" data-act="st" data-id="'+t.id+'" data-v="'+STK[i-1]+'">→ '+ST[STK[i-1]]+'</button>':'')+
+  (i<3?'<button class="b p" data-act="st" data-id="'+t.id+'" data-v="'+STK[i+1]+'">'+ST[STK[i+1]]+' ←</button>':'')+
+  '<button class="b" data-act="ho" data-id="'+t.id+'">تسليم</button><button class="b" data-act="et" data-id="'+t.id+'">تعديل</button></div>':'')+'</div>';
+}
+
+/* ---------- tabs ---------- */
+function tabsFor(){
+ if(mode()==='client')return[['tasks','مشروعي']];
+ const a=[['today','اليوم'],['tasks','المهام'],['team','الفريق']];
+ if(mode()==='owner'){if(S.sales)a.push(['leads','العملاء المحتملين']);a.push(['settings','الإعدادات'])}
+ return a}
+function render(){
+ document.documentElement.style.setProperty('--acc',S.accent);
+ $('#title').textContent=S.company;$('#entername').textContent=S.company;
+ const va=$('#viewas');
+ va.innerHTML='<option value="owner|">عرض: المالك</option>'+S.people.filter(p=>!p.owner).map(p=>'<option value="member|'+p.id+'">عرض كـ: '+esc(p.name)+'</option>').join('')+S.clients.map(c=>'<option value="client|'+c.id+'">عرض كعميل: '+esc(c.name)+'</option>').join('');
+ va.value=S.view.mode+'|'+(S.view.id||'');
+ if(va.value!==S.view.mode+'|'+(S.view.id||'')){S.view={mode:'owner',id:null};va.value='owner|'}
+ const ts=tabsFor();if(!ts.find(x=>x[0]===tab))tab=ts[0][0];
+ $('#tabs').innerHTML=ts.map(x=>'<button data-tab="'+x[0]+'" class="'+(x[0]===tab?'on':'')+'">'+x[1]+'</button>').join('');
+ const c=$('#content');
+ c.innerHTML=({today:vToday,tasks:vTasks,team:vTeam,leads:vLeads,settings:vSettings})[tab]();
+ buildNav();if(window.OFFICE)OFFICE.rebuild();
+}
+function vToday(){
+ const v=visibleTasks().filter(t=>t.status!=='done'),T=todayStr();
+ const late=v.filter(t=>t.due<T),now=v.filter(t=>t.due===T),dec=v.filter(t=>t.needsDecision||t.status==='review');
+ const sec=(h,a)=>'<div class="card"><h3>'+h+' ('+a.length+')</h3>'+(a.length?a.map(t=>taskCard(t)).join(''):'<div class="mut">لا يوجد</div>')+'</div>';
+ return '<div class="stat"><div><strong>'+late.length+'</strong>متأخر</div><div><strong>'+now.length+'</strong>اليوم</div><div><strong>'+dec.length+'</strong>ينتظر قرار</div></div>'+sec('المتأخر',late)+sec('المطلوب اليوم',now)+sec('ينتظر قرار المالك / المراجعة',dec);
+}
+function vTasks(){
+ const v=visibleTasks();
+ let h=mode()==='client'?'<div class="mut" style="margin-bottom:6px">تشوف مشروعك ومخرجاتك فقط.</div>':'<div class="row" style="margin-bottom:8px">'+(mode()==='owner'?'<button class="b p" data-act="nt">+ مهمة جديدة</button>':'')+'<span class="mut">'+v.length+' مهمة</span></div>';
+ STK.forEach(k=>{const a=v.filter(t=>t.status===k);h+='<div class="kcol"><h4>'+ST[k]+' ('+a.length+')</h4>'+a.map(t=>taskCard(t,true)).join('')+'</div>'});
+ return h}
+function personCard(p){
+ const ts=S.tasks.filter(t=>t.ownerId===p.id&&t.status!=='done');
+ const last=Math.max(p.updated||0,...S.tasks.filter(t=>t.ownerId===p.id).map(t=>t.updated||0));
+ const a=AV[p.avail]||AV.away;
+ return '<div class="row"><span class="dot" style="background:'+a[1]+';width:14px;height:14px"></span><b style="font-size:17px">'+esc(p.name)+'</b><span class="tag">'+TYPE[p.type]+'</span>'+(p.demo?'<span class="tag demo">تجريبي</span>':'')+'</div>'+
+ '<div class="mut">'+esc(p.title)+' · '+p.depts.map(x=>esc((dept(x)||{}).name)).join('، ')+'</div>'+
+ (p.type==='ai'?'<div class="card" style="margin-top:8px;background:#fff8e6;border-color:#f3dc9c">وكيل AI معرَّف للقسم ومستعد لاستقبال المهام. <b>غير مربوط بخدمة تنفيذ فعلية</b>: لا ينفذ ولا يرسل أي شيء حتى يتم الربط. الشغل بيتسجل ويتتبع هنا.</div>':'')+
+ '<div style="margin-top:8px"><b>المسؤوليات:</b> '+esc(p.resp||'—')+'</div>'+
+ '<div><b>بيسلّم لـ:</b> '+esc(p.delivers||'—')+'</div>'+
+ '<div><b>الحالة (تُضبط يدويًا):</b> '+a[0]+'</div>'+
+ '<div><b>آخر تحديث:</b> '+new Date(last).toLocaleString('ar-EG')+'</div>'+
+ '<div style="margin-top:8px"><b>المهام الحالية ('+ts.length+'):</b></div>'+(ts.length?ts.map(t=>taskCard(t)).join(''):'<div class="mut">لا مهام حالية</div>');
+}
+function showPerson(id){
+ const p=person(id);if(!p)return;
+ const own=mode()==='owner';
+ let b='';
+ if(own){b='<button class="b p" data-act="avail" data-id="'+id+'">تغيير الحالة</button><button class="b" data-act="newtask" data-id="'+id+'">+ مهمة له</button>'}
+ info(personCard(p),b);bindSheet();
+}
+function showDept(id){
+ const d=dept(id);if(!d)return;
+ const ps=S.people.filter(p=>p.depts.includes(id));
+ const ts=visibleTasks().filter(t=>(person(t.ownerId)||{depts:[]}).depts.includes(id)&&t.status!=='done');
+ info('<div class="row"><span class="dot" style="background:'+d.color+';width:14px;height:14px"></span><b style="font-size:17px">قسم '+esc(d.name)+'</b></div><div style="margin-top:6px"><b>المسؤولون:</b> '+(ps.map(p=>'<a href="#" data-act="pp" data-id="'+p.id+'">'+esc(p.name)+'</a>').join('، ')||'—')+'</div><div style="margin-top:8px"><b>مهام القسم ('+ts.length+')</b></div>'+(ts.map(t=>taskCard(t)).join('')||'<div class="mut">لا مهام</div>'));bindSheet();
+}
+function vTeam(){
+ let h='';
+ S.depts.forEach(d=>{
+  const ps=S.people.filter(p=>p.depts.includes(d.id));
+  h+='<div class="card"><h3><span class="dot" style="background:'+d.color+'"></span>'+esc(d.name)+'</h3>'+(ps.map(p=>'<div class="row" style="padding:5px 0"><span class="dot" style="background:'+(AV[p.avail]||AV.away)[1]+'"></span><a href="#" data-act="pp" data-id="'+p.id+'">'+esc(p.name)+'</a><span class="mut">'+TYPE[p.type]+'</span>'+(p.demo?'<span class="tag demo">تجريبي</span>':'')+'</div>').join('')||'<div class="mut">لا أحد</div>')+'</div>'});
+ return h}
+function vLeads(){
+ let h='<button class="b p" data-act="nl" style="margin-bottom:8px">+ عميل محتمل</button>';
+ h+=S.leads.map(l=>'<div class="card"><div class="row"><b>'+esc(l.name)+'</b><span class="sp"></span>'+(l.demo?'<span class="tag demo">تجريبي</span>':'')+'<span class="tag">'+esc(l.stage)+'</span></div><div class="mut">آخر تواصل: '+esc(l.last||'—')+'</div><div>الإجراء التالي: '+esc(l.next||'—')+' <span class="mut">('+esc(l.nextDate||'—')+')</span></div><div class="row" style="margin-top:6px"><button class="b" data-act="el" data-id="'+l.id+'">تعديل</button><button class="b d" data-act="dl" data-id="'+l.id+'">حذف</button></div></div>').join('')||'<div class="mut">لا يوجد</div>';
+ return h}
+function vSettings(){
+ const integ=['التقويم','CRM','إدارة المهام الخارجية','الملفات','واتساب / رسائل','ربط وكلاء AI بتنفيذ فعلي','نشر محتوى'];
+ return '<div class="card"><h3>الشركة</h3><div class="row"><button class="b" data-act="co">اسم الشركة واللون</button><label class="row"><input type="checkbox" data-act="sales" '+(S.sales?'checked':'')+'> قسم المبيعات والعملاء المحتملين</label></div></div>'+
+ '<div class="card"><h3>الأقسام</h3>'+S.depts.map((d,i)=>'<div class="row" style="padding:4px 0"><span class="dot" style="background:'+d.color+'"></span>'+esc(d.name)+(d.demo?' <span class="tag demo">تجريبي</span>':'')+'<span class="sp"></span><button class="b" data-act="dup" data-id="'+d.id+'">▲</button><button class="b" data-act="ddown" data-id="'+d.id+'">▼</button><button class="b" data-act="ed" data-id="'+d.id+'">تعديل</button><button class="b d" data-act="dd" data-id="'+d.id+'">حذف</button></div>').join('')+'<button class="b p" data-act="nd" style="margin-top:6px">+ قسم</button></div>'+
+ '<div class="card"><h3>الأشخاص والوكلاء</h3>'+S.people.map(p=>'<div class="row" style="padding:4px 0"><span>'+esc(p.name)+'</span><span class="tag">'+TYPE[p.type]+'</span>'+(p.demo?'<span class="tag demo">تجريبي</span>':'')+'<span class="sp"></span><button class="b" data-act="ep" data-id="'+p.id+'">تعديل</button>'+(p.owner?'':'<button class="b d" data-act="dp" data-id="'+p.id+'">حذف</button>')+'</div>').join('')+'<button class="b p" data-act="np" style="margin-top:6px">+ إضافة عضو فريق</button></div>'+
+ '<div class="card"><h3>عملاء البوابة</h3>'+S.clients.map(c=>'<div class="row" style="padding:4px 0">'+esc(c.name)+' · '+esc(c.project)+'<span class="sp"></span><button class="b d" data-act="dc" data-id="'+c.id+'">حذف</button></div>').join('')+'<button class="b" data-act="nc" style="margin-top:6px">+ عميل</button><div class="mut">العميل يشوف مشروعه ومخرجاته فقط (جرّبه من قائمة "عرض كـ").</div></div>'+
+ '<div class="card"><h3>التكاملات</h3>'+integ.map(i=>'<div class="row toggle"><input type="checkbox" disabled> '+i+' <span class="tag">غير متصل</span></div>').join('')+'<div class="mut">لا شيء يُرسل أو يُنشر أو يتغير خارج هذا التطبيق.</div></div>'+
+ '<div class="card"><h3>البيانات</h3><div class="mut">محفوظة في متصفح هذا الجهاز فقط (localStorage). للنقل بين الأجهزة: تصدير ثم استيراد.</div><div class="row" style="margin-top:6px"><button class="b" data-act="exp">تصدير</button><button class="b" data-act="imp">استيراد</button><button class="b d" data-act="deldemo">حذف البيانات التجريبية</button><button class="b d" data-act="reset">إعادة ضبط كاملة</button></div></div>';
+}
+
+/* ---------- forms for settings ---------- */
+function deptOpts(){return S.depts.map(d=>[d.id,d.name])}
+function editPerson(id){
+ const p=id?person(id):{name:'',title:'',type:'ai',depts:[S.depts[0]&&S.depts[0].id],resp:'',delivers:'',avail:'ready'};
+ openForm(id?'تعديل':'عضو جديد',[
+  {k:'name',l:'الاسم',v:p.name},{k:'title',l:'المسمى',v:p.title},
+  {k:'type',l:'النوع',t:'select',v:p.type,o:[['human','موظف حقيقي له حساب'],['avatar','شخصية افتراضية للعرض'],['ai','مساعد AI (غير مربوط)']]},
+  {k:'depts',l:'الأقسام / الأدوار (ممكن أكتر من واحد)',t:'checks',v:p.depts,o:deptOpts()},
+  {k:'resp',l:'المسؤوليات',t:'area',v:p.resp},{k:'delivers',l:'بيسلّم لمين',v:p.delivers},
+  {k:'avail',l:'الحالة (يدوي)',t:'select',v:p.avail,o:Object.keys(AV).map(k=>[k,AV[k][0]])}],o=>{
+  if(!o.name){alert('اكتب الاسم');return false}
+  if(!o.depts.length){alert('اختار قسم واحد على الأقل');return false}
+  if(id)Object.assign(p,o,{updated:Date.now()});else S.people.push(Object.assign(o,{id:uid('p'),demo:0,updated:Date.now()}));
+  save();render()});
+}
+function bindSheet(){$('#sheet').querySelectorAll('[data-act]').forEach(el=>el.onclick=ev=>{ev.preventDefault();act(el)})}
+function act(el){
+ const a=el.dataset.act,id=el.dataset.id;
+ if(a==='st'){closeModal();return setStatus(id,el.dataset.v)}
+ if(a==='ho'){closeModal();return handoff(id)}
+ if(a==='et')return editTask(id);
+ if(a==='nt')return editTask();
+ if(a==='pp'){closeModal();return showPerson(id)}
+ if(a==='avail'){const p=person(id);const k=Object.keys(AV);p.avail=k[(k.indexOf(p.avail)+1)%k.length];p.updated=Date.now();save();render();return showPerson(id)}
+ if(a==='newtask'){closeModal();return editTask()}
+ if(a==='sales'){S.sales=el.checked;save();return render()}
+ if(a==='co')return openForm('الشركة',[{k:'company',l:'الاسم',v:S.company},{k:'accent',l:'اللون (مثال #2f6fed)',v:S.accent}],o=>{if(o.company)S.company=o.company;if(/^#[0-9a-fA-F]{6}$/.test(o.accent))S.accent=o.accent;save();render()});
+ if(a==='nd'||a==='ed'){const d=id?dept(id):{name:'',color:'#2f6fed'};return openForm('قسم',[{k:'name',l:'الاسم',v:d.name},{k:'color',l:'اللون (#rrggbb)',v:d.color}],o=>{if(!o.name)return false;if(!/^#[0-9a-fA-F]{6}$/.test(o.color))o.color='#2f6fed';if(id)Object.assign(d,o);else S.depts.push(Object.assign(o,{id:uid('d'),demo:0}));save();render()})}
+ if(a==='dd'){if(S.depts.length<2)return alert('لازم قسم واحد على الأقل');if(confirm('حذف القسم؟ الأشخاص بيتشالوا منه.')){S.depts=S.depts.filter(d=>d.id!==id);S.people.forEach(p=>{p.depts=p.depts.filter(x=>x!==id);if(!p.depts.length)p.depts=[S.depts[0].id]});save();render()}return}
+ if(a==='dup'||a==='ddown'){const i=S.depts.findIndex(d=>d.id===id),j=a==='dup'?i-1:i+1;if(j>=0&&j<S.depts.length){[S.depts[i],S.depts[j]]=[S.depts[j],S.depts[i]];save();render()}return}
+ if(a==='np')return editPerson();
+ if(a==='ep')return editPerson(id);
+ if(a==='dp'){if(confirm('حذف؟ مهامه بتفضل من غير مسؤول وهتتنقل للمالك.')){S.tasks.forEach(t=>{if(t.ownerId===id)t.ownerId=S.people[0].id});S.people=S.people.filter(p=>p.id!==id);if(S.view.id===id)S.view={mode:'owner',id:null};save();render()}return}
+ if(a==='nc')return openForm('عميل',[{k:'name',l:'الاسم'},{k:'project',l:'اسم المشروع (يجب أن يطابق مشروع المهام)'}],o=>{if(!o.name||!o.project)return false;S.clients.push(Object.assign(o,{id:uid('c'),demo:0}));save();render()});
+ if(a==='dc'){S.clients=S.clients.filter(c=>c.id!==id);save();return render()}
+ if(a==='nl'||a==='el'){const l=id?S.leads.find(x=>x.id===id):{name:'',stage:STAGES[0],last:todayStr(0),next:'',nextDate:todayStr(1)};return openForm('عميل محتمل',[{k:'name',l:'الاسم',v:l.name},{k:'stage',l:'المرحلة',t:'select',v:l.stage,o:STAGES.map(s=>[s,s])},{k:'last',l:'آخر تواصل',t:'date',v:l.last},{k:'next',l:'الإجراء التالي',v:l.next},{k:'nextDate',l:'موعده',t:'date',v:l.nextDate}],o=>{if(!o.name)return false;if(id)Object.assign(l,o);else S.leads.push(Object.assign(o,{id:uid('l'),demo:0}));save();render()})}
+ if(a==='dl'){S.leads=S.leads.filter(l=>l.id!==id);save();return render()}
+ if(a==='exp'){const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const u=document.createElement('a');u.href=URL.createObjectURL(b);u.download='virtual-office.json';u.click();return}
+ if(a==='imp')return openForm('استيراد',[{k:'json',l:'الصق محتوى ملف التصدير',t:'area'}],o=>{try{const n=JSON.parse(o.json);if(!n.depts||!n.people||!n.tasks)throw 0;S=n;save();render()}catch(e){alert('ملف غير صالح');return false}});
+ if(a==='deldemo'){if(confirm('حذف كل العناصر المعلّمة تجريبي؟')){S.tasks=S.tasks.filter(t=>!t.demo);S.leads=S.leads.filter(l=>!l.demo);S.clients=S.clients.filter(c=>!c.demo);S.people=S.people.filter(p=>!p.demo);S.depts=S.depts.filter(d=>!d.demo);if(!S.depts.length)S.depts=[{id:uid('d'),name:'قسم جديد',color:'#2f6fed',demo:0}];S.people.forEach(p=>{p.depts=p.depts.filter(x=>dept(x));if(!p.depts.length)p.depts=[S.depts[0].id]});S.view={mode:'owner',id:null};save();render()}return}
+ if(a==='reset'){if(confirm('مسح كل البيانات والرجوع للنسخة التجريبية؟')){localStorage.removeItem(KEY);S=seed();save();render()}return}
+}
+document.addEventListener('click',e=>{
+ const tb=e.target.closest('[data-tab]');if(tb){tab=tb.dataset.tab;return render()}
+ const el=e.target.closest('#content [data-act]');if(el){if(el.type!=='checkbox')e.preventDefault();act(el);if(el.dataset.act==='pp')return}
+ const sh=e.target.closest('#sheet [data-act]');if(sh&&!sh.onclick){e.preventDefault();act(sh)}
+});
+$('#viewas').onchange=e=>{const[m,i]=e.target.value.split('|');S.view={mode:m,id:i||null};save();render()};
+function setLayout(m){document.body.classList.toggle('only3d',m==='3');document.body.classList.toggle('only2d',m==='2');['v3','v2','vb'].forEach(x=>$('#'+x).classList.remove('on'));$('#'+({3:'v3',2:'v2',b:'vb'})[m]).classList.add('on');setTimeout(()=>window.OFFICE&&OFFICE.resize(),50)}
+$('#v3').onclick=()=>setLayout('3');$('#v2').onclick=()=>setLayout('2');$('#vb').onclick=()=>setLayout('b');
+setLayout('b');
+
+/* ---------- 3D office ---------- */
+const PLACES=()=>{
+ const pl=[{id:'reception',name:'الاستقبال',pos:[0,6,12],look:[0,1,3]}];
+ S.depts.forEach((d,i)=>pl.push({id:'dept:'+d.id,name:d.name,pos:zoneC(i).map((v,k)=>k===1?5.5:k===2?v+6.5:v),look:[zoneC(i)[0],1,zoneC(i)[2]]}));
+ pl.push({id:'meeting',name:'غرفة الاجتماعات',pos:[16,7,8],look:[13,0,-1]},{id:'board',name:'لوحة المهام',pos:[0,5,-1],look:[0,3.5,-13]},{id:'all',name:'نظرة عامة',pos:[0,16,20],look:[0,0,0]});
+ return pl};
+function zoneC(i){const cols=3,r=Math.floor(i/cols),c=i%cols;return[-7+c*7,0,-4+r*7]}
+(function(){
+ let ok=false,renderer,scene,camera,dyn,clickables=[],cv;
+ const stage=$('#stage');
+ try{
+  const t=document.createElement('canvas');if(!(t.getContext('webgl2')||t.getContext('webgl')))throw 0;
+  renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});ok=true
+ }catch(e){}
+ if(!ok){stage.innerHTML='<div style="padding:20px;text-align:center">الجهاز مش بيدعم 3D. استخدم لوحة 2D.</div>';window.OFFICE={rebuild(){},resize(){}};return}
+ cv=renderer.domElement;stage.insertBefore(cv,stage.firstChild);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+ scene=new THREE.Scene();scene.background=new THREE.Color(0xdfe6f2);scene.fog=new THREE.Fog(0xdfe6f2,40,90);
+ camera=new THREE.PerspectiveCamera(55,1,.1,200);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x8899aa,.95));
+ const sun=new THREE.DirectionalLight(0xffffff,.7);sun.position.set(10,20,12);scene.add(sun);
+ const floor=new THREE.Mesh(new THREE.BoxGeometry(34,.4,26),new THREE.MeshLambertMaterial({color:0xf3f1ec}));floor.position.set(3,-.2,-1);scene.add(floor);
+ const wallM=new THREE.MeshLambertMaterial({color:0xffffff});
+ const back=new THREE.Mesh(new THREE.BoxGeometry(34,7,.4),wallM);back.position.set(3,3.5,-14);scene.add(back);
+ const left=new THREE.Mesh(new THREE.BoxGeometry(.4,7,26),wallM);left.position.set(-14,3.5,-1);scene.add(left);
+ function label(txt,color,scale){
+  const c=document.createElement('canvas');c.width=512;c.height=96;const g=c.getContext('2d');
+  g.fillStyle=color||'rgba(16,24,40,.85)';const w=Math.min(500,40+txt.length*26);g.beginPath();g.roundRect?g.roundRect((512-w)/2,8,w,80,24):g.rect((512-w)/2,8,w,80);g.fill();
+  g.fillStyle='#fff';g.font='bold 44px system-ui,Tahoma,Arial';g.textAlign='center';g.textBaseline='middle';g.direction='rtl';g.fillText(txt,256,50,w-24);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));s.scale.set(scale||3.4,(scale||3.4)*96/512,1);s.renderOrder=5;return s}
+ const mk=(geo,col,x,y,z)=>{const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:col}));m.position.set(x,y,z);return m};
+ function build(){
+  if(dyn)scene.remove(dyn);dyn=new THREE.Group();clickables=[];
+  // reception
+  const rg=new THREE.Group();rg.add(mk(new THREE.BoxGeometry(5,1,1.4),0x344054,0,.5,5));const rl=label('الاستقبال');rl.position.set(0,2.2,5);rg.add(rl);rg.userData={kind:'reception'};dyn.add(rg);rg.traverse(o=>o.isMesh&&(o.userData.root=rg));clickables.push(rg);
+  // departments
+  S.depts.forEach((d,i)=>{
+   const c=zoneC(i),g=new THREE.Group();g.userData={kind:'dept',id:d.id};
+   const col=new THREE.Color(d.color);
+   g.add(mk(new THREE.BoxGeometry(6.4,.1,6.4),col.clone().lerp(new THREE.Color(0xffffff),.55),c[0],.05,c[2]));
+   const lb=label(d.name,d.color);lb.position.set(c[0],3.6,c[2]-2.6);g.add(lb);
+   dyn.add(g);g.traverse(o=>o.isMesh&&(o.userData.root=g));clickables.push(g);
+   const ps=S.people.filter(p=>p.depts[0]===d.id);
+   ps.forEach((p,k)=>{
+    const px=c[0]-1.6+(k%3)*1.7,pz=c[2]+(Math.floor(k/3))*2.2-.4;
+    const desk=mk(new THREE.BoxGeometry(1.4,.8,.8),0x8a6d4b,px,.4,pz+.6);dyn.add(desk);
+    const pg=new THREE.Group();pg.userData={kind:'person',id:p.id};
+    const bodyCol=p.type==='ai'?0x5b6b8c:p.type==='human'?0x2d3748:0x9aa5b8;
+    pg.add(mk(new THREE.CylinderGeometry(.35,.45,1.1,14),bodyCol,0,.8,0));
+    pg.add(mk(new THREE.SphereGeometry(.34,16,12),p.type==='ai'?0xbfd4ff:0xf1c9a5,0,1.7,0));
+    if(p.type==='ai'){pg.add(mk(new THREE.BoxGeometry(.7,.14,.3),0x1c2433,0,1.75,.25));const an=mk(new THREE.CylinderGeometry(.03,.03,.4,6),0x1c2433,0,2.2,0);pg.add(an);pg.add(mk(new THREE.SphereGeometry(.08,8,8),0xff5555,0,2.45,0))}
+    const av=(AV[p.avail]||AV.away)[1];
+    const ring=mk(new THREE.TorusGeometry(.5,.07,8,24),new THREE.Color(av).getHex(),0,.1,0);ring.rotation.x=Math.PI/2;pg.add(ring);
+    const nl=label(p.name,null,2.2);nl.position.set(0,2.9,0);pg.add(nl);
+    pg.position.set(px,0,pz-.2);dyn.add(pg);pg.traverse(o=>{if(o.isMesh||o.isSprite)o.userData.root=pg});clickables.push(pg);
+   });
+  });
+  // meeting room (glass)
+  const mg=new THREE.Group();mg.userData={kind:'meeting'};
+  const glass=new THREE.MeshLambertMaterial({color:0x9bd1ff,transparent:true,opacity:.35});
+  const gb=new THREE.Mesh(new THREE.BoxGeometry(8,3.2,7),glass);gb.position.set(14,1.6,-1);mg.add(gb);
+  mg.add(mk(new THREE.CylinderGeometry(2.2,2.2,.15,24),0x7b5e3b,14,.9,-1));
+  for(let k=0;k<6;k++){const a=k/6*Math.PI*2;mg.add(mk(new THREE.BoxGeometry(.6,.6,.6),0x445,14+Math.cos(a)*2.9,.3,-1+Math.sin(a)*2.9))}
+  const ml=label('غرفة الاجتماعات');ml.position.set(14,4.2,-1);mg.add(ml);dyn.add(mg);mg.traverse(o=>o.isMesh&&(o.userData.root=mg));clickables.push(mg);
+  // task board
+  const bg=new THREE.Group();bg.userData={kind:'board'};
+  bg.add(mk(new THREE.BoxGeometry(11,4,.2),0xffffff,0,3.6,-13.7));bg.add(mk(new THREE.BoxGeometry(11.3,4.3,.1),0x344054,0,3.6,-13.8));
+  STK.forEach((k,i)=>{const n=S.tasks.filter(t=>t.status===k).length;const x=-4.1+i*2.75;
+   bg.add(mk(new THREE.BoxGeometry(2.4,3.4,.05),[0xe8eefc,0xfff3d6,0xffe3e3,0xdff7ea][i],x,3.6,-13.55));
+   const l=label(ST[k]+' · '+n,null,2.6);l.position.set(x,5.2,-13.4);bg.add(l);
+   for(let j=0;j<Math.min(n,4);j++)bg.add(mk(new THREE.BoxGeometry(1.8,.5,.06),0xffffff,x,4.3-j*.7,-13.5));});
+  dyn.add(bg);bg.traverse(o=>o.isMesh&&(o.userData.root=bg));clickables.push(bg);
+  scene.add(dyn);
+ }
+ /* camera */
+ let tgt=new THREE.Vector3(0,1,0),th=0,ph=.9,rad=28,anim=null;
+ function applyCam(){camera.position.set(tgt.x+rad*Math.sin(th)*Math.cos(ph),tgt.y+rad*Math.sin(ph),tgt.z+rad*Math.cos(th)*Math.cos(ph));camera.lookAt(tgt)}
+ function flyTo(pos,look){
+  const ft=new THREE.Vector3(...look),fp=new THREE.Vector3(...pos);
+  const d=fp.clone().sub(ft);const r=d.length(),nph=Math.asin(d.y/r),nth=Math.atan2(d.x,d.z);
+  anim={t:0,from:{tgt:tgt.clone(),th,ph,rad},to:{tgt:ft,th:nth,ph:nph,rad:r}}}
+ function step(){
+  if(anim){anim.t=Math.min(1,anim.t+.04);const e=anim.t<.5?2*anim.t*anim.t:1-Math.pow(-2*anim.t+2,2)/2;
+   tgt.lerpVectors(anim.from.tgt,anim.to.tgt,e);th=anim.from.th+(anim.to.th-anim.from.th)*e;ph=anim.from.ph+(anim.to.ph-anim.from.ph)*e;rad=anim.from.rad+(anim.to.rad-anim.from.rad)*e;if(anim.t>=1)anim=null}
+  applyCam();renderer.render(scene,camera);requestAnimationFrame(step)}
+ function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;camera.fov=w/h<1?78:55;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+ addEventListener('resize',resize);new ResizeObserver(resize).observe(stage);
+ /* input */
+ const pts=new Map();let moved=0,lastD=0,down=null;
+ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;down={x:e.clientX,y:e.clientY};anim=null});
+ cv.addEventListener('pointermove',e=>{
+  const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;
+  if(pts.size===1){th-=dx*.006;ph=Math.max(.15,Math.min(1.4,ph+dy*.006));moved+=Math.abs(dx)+Math.abs(dy)}
+  else if(pts.size===2){const a=[...pts.values()];const d0=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);p.x=e.clientX;p.y=e.clientY;const b=[...pts.values()];const d1=Math.hypot(b[0].x-b[1].x,b[0].y-b[1].y);rad=Math.max(5,Math.min(45,rad*d0/Math.max(d1,1)));moved+=10;return}
+  p.x=e.clientX;p.y=e.clientY});
+ cv.addEventListener('pointerup',e=>{pts.delete(e.pointerId);if(moved<8&&down)pick(e.clientX,e.clientY)});
+ cv.addEventListener('pointercancel',e=>pts.delete(e.pointerId));
+ cv.addEventListener('wheel',e=>{e.preventDefault();rad=Math.max(5,Math.min(45,rad*(1+e.deltaY*.001)))},{passive:false});
+ const ray=new THREE.Raycaster();
+ function pick(x,y){
+  const r=cv.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((x-r.left)/r.width*2-1,-((y-r.top)/r.height)*2+1),camera);
+  const objs=[];dyn.traverse(o=>{if(o.userData.root)objs.push(o)});
+  const hits=ray.intersectObjects(objs,false);
+  for(const h of hits){const g=h.object.userData.root.userData;
+   if(g.kind==='person'){showPerson(g.id);return}
+   if(g.kind==='dept'){showDept(g.id);return}
+   if(g.kind==='board'){tab='tasks';render();return}
+   if(g.kind==='meeting'){const rv=visibleTasks().filter(t=>t.status==='review'||t.needsDecision);info('<b style="font-size:17px">غرفة الاجتماعات</b><div class="mut">مهام المراجعة والقرارات ('+rv.length+')</div>'+(rv.map(t=>taskCard(t)).join('')||'<div class="mut">لا يوجد</div>'));bindSheet();return}
+   if(g.kind==='reception'){const T=todayStr(),v=S.tasks.filter(t=>t.status!=='done');info('<b style="font-size:17px">'+esc(S.company)+'</b><div>المهام المفتوحة: '+v.length+' · المتأخرة: '+v.filter(t=>t.due<T).length+'</div><div>الفريق: '+S.people.length+' · الأقسام: '+S.depts.length+'</div><div class="mut" style="margin-top:6px">الوكلاء AI معرّفون لأقسامهم وجاهزون لاستقبال المهام، لكن غير مربوطين بتنفيذ فعلي.</div>');return}
+  }}
+ window.OFFICE={screenOf(id){let r=null;dyn.traverse(o=>{if(o.userData&&o.userData.kind==='person'&&o.userData.id===id){const v=new THREE.Vector3();o.getWorldPosition(v);v.y+=1.2;v.project(camera);const b=cv.getBoundingClientRect();r={x:b.left+(v.x+1)/2*b.width,y:b.top+(1-v.y)/2*b.height}}});return r},rebuild:build,resize,fly:flyTo,state:()=>({th,ph,rad})};
+ build();resize();th=.5;ph=.8;rad=34;step();
+ window.flyPlace=id=>{const p=PLACES().find(x=>x.id===id);if(p)flyTo(p.pos,p.look)};
+})();
+function buildNav(){const n=$('#nav');if(!n)return;n.innerHTML=PLACES().map(p=>'<button data-place="'+esc(p.id)+'">'+esc(p.name)+'</button>').join('')}
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-place]');if(b&&window.flyPlace)flyPlace(b.dataset.place)});
+$('#enterbtn').onclick=()=>{$('#enter').style.display='none';S.entered=true;if(window.flyPlace)flyPlace('reception')};
+if(S.entered)$('#enter').style.display='none';
+render();
