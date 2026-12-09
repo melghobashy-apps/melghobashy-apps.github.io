@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>المقر الافتراضي 3D</title>
+<title>ghobashco</title>
 <style>
 :root{--acc:#2f6fed;--bg:#f4f6fb;--card:#fff;--ink:#1c2433;--mut:#6b7587;--line:#e1e6ef;--ok:#1fa971;--warn:#e6a100;--bad:#d64545}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink)}
 body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
-header{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#101828;color:#fff;flex-wrap:wrap}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#0B2A3C;border-bottom:3px solid #C8803A;color:#fff;flex-wrap:wrap}
 header h1{font-size:16px;margin:0;flex:1;min-width:120px}
 header select,header button{font:inherit;font-size:13px;padding:6px 8px;border-radius:8px;border:1px solid #344054;background:#1d2939;color:#fff}
 header button.on{background:var(--acc);border-color:var(--acc)}
@@ -68,7 +68,7 @@ body.only3d main{grid-template-columns:1fr}
 </head>
 <body>
 <header>
- <h1 id="title">المقر الافتراضي</h1>
+ <span id="logowrap"><svg id="logo" viewBox="0 0 64 64" width="30" height="30" aria-label="ghobashco"><rect width="64" height="64" rx="14" fill="#0B2A3C"/><path d="M10 38c8-10 14 10 22 0s14 10 22 0" fill="none" stroke="#1AA7B8" stroke-width="5" stroke-linecap="round"/><path d="M10 26c8-10 14 10 22 0s14 10 22 0" fill="none" stroke="#1AA7B8" stroke-width="3" stroke-linecap="round" opacity=".55"/><circle cx="46" cy="46" r="6" fill="#C8803A"/></svg></span><h1 id="title">المقر الافتراضي</h1>
  <select id="viewas" aria-label="عرض كـ"></select>
  <button id="v3" class="on">3D</button><button id="v2">2D</button><button id="vb">الاتنين</button>
 </header>
@@ -76,7 +76,7 @@ body.only3d main{grid-template-columns:1fr}
  <section id="stage">
   <div id="hint">اسحب للتدوير · اضغط على شخص أو قسم</div>
   <div id="nav"></div>
-  <div id="enter"><div style="font-size:22px;font-weight:700" id="entername"></div><div>مقر افتراضي بالبيانات التجريبية. تقدر تعدّل كل حاجة.</div><button id="enterbtn">ادخل المكتب</button></div>
+  <div id="enter"><div><svg  viewBox="0 0 64 64" width="72" height="72" aria-label="ghobashco"><rect width="64" height="64" rx="14" fill="#0B2A3C"/><path d="M10 38c8-10 14 10 22 0s14 10 22 0" fill="none" stroke="#1AA7B8" stroke-width="5" stroke-linecap="round"/><path d="M10 26c8-10 14 10 22 0s14 10 22 0" fill="none" stroke="#1AA7B8" stroke-width="3" stroke-linecap="round" opacity=".55"/><circle cx="46" cy="46" r="6" fill="#C8803A"/></svg></div><div style="font-size:22px;font-weight:700" id="entername"></div><div>مقر ghobashco الافتراضي: الأقسام ومهام مشروع Mandarin Vortex السعودية.</div><button id="enterbtn">ادخل المكتب</button></div>
  </section>
  <section id="panel"><div id="tabs"></div><div id="content"></div></section>
 </main>

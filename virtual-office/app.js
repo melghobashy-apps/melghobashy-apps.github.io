@@ -41,6 +41,36 @@ let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.depts)S=seed();
 function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+
+/* ---------- ghobashco migration (keeps saved user data) ---------- */
+(function ghMigrate(){
+ if(S.gh1)return;
+ const NAVY='#0B2A3C',TEAL='#1AA7B8',COP='#C8803A';
+ S.company='ghobashco';S.accent=TEAL;
+ const dn={d_mgmt:['الإدارة',NAVY],d_ops:['التشغيل','#3E7C8C'],d_prod:['الإنتاج والتنفيذ',TEAL],d_mkt:['التسويق والمبيعات',COP],d_cs:['خدمة العملاء','#7FC8D2']};
+ S.depts.forEach(d=>{if(dn[d.id]){d.name=dn[d.id][0];d.color=dn[d.id][1];d.demo=0}});
+ S.people.forEach(p=>{if(p.type==='ai'||p.owner)p.demo=0});
+ const P='Mandarin Vortex KSA';
+ S.tasks=S.tasks.filter(t=>!t.demo);S.leads=S.leads.filter(l=>!l.demo);S.clients=S.clients.filter(c=>!c.demo);
+ const mk=(id,title,ownerId,status,deliverable,due,dec)=>({id:id,title:title,project:P,ownerId:ownerId,due:todayStr(due),status:status,deliverable:deliverable,needsDecision:dec?1:0,demo:0,updated:Date.now(),history:[{ts:Date.now(),text:'تم إنشاء المهمة (مشروع Mandarin Vortex)'}]});
+ const T=[
+  mk('gm1','اعتماد عرض السعر وجدول الأسعار قبل إرساله','p_a1','review','عرض سعر PDF + ملف الأسعار الداخلي',0,1),
+  mk('gm2','تأكيد: هامش 35% على التكلفة، وهل الشحن من مصر والجمارك داخلين في السعر','p_a1','new','قرار المالك',0,1),
+  mk('gm3','تثبيت سعر الصرف على 15 جنيه/ريال وتحديث الأسعار','p_a2','done','ملف الأسعار الداخلي محدّث',0),
+  mk('gm4','تحديد أطوال أجهزة 7000 PPM وإضافتها للعرض','p_a2','new','أطوال مؤكدة من الشركة في مصر',1),
+  mk('gm5','عرض السعر PDF (جدول العميل بالريال، من غير ضريبة 15% والشحن المحلي)','p_a3','review','quote.pdf',0),
+  mk('gm6','ملف الأسعار الداخلي (تكلفة EGP، +35%، SAR)','p_a3','review','internal_price_sheet.xlsx (داخلي، مش للعملاء)',0),
+  mk('gm7','البروشور بصياغة "وكيل ghobashco في المملكة"','p_a3','doing','بروشور PDF',1),
+  mk('gm8','العرض التقديمي (Deck) للجهاز','p_a3','review','عرض تقديمي PDF/PowerPoint',1),
+  mk('gm9','الهوية البصرية: الاتجاه 1 (كحلي وتركواز ونحاسي)','p_a4','done','شعار وألوان',0),
+  mk('gm10','قائمة العملاء المحتملين (مزارع، مصانع، مباني)','p_a4','new','قائمة عملاء مستهدفين',3),
+  mk('gm11','جمع أرقام تجربتك قبل/بعد للتسويق','p_a4','new','أرقام ونتائج من تجربة المالك',3,1),
+  mk('gm12','بيانات الجوال والإيميل والسجل التجاري والرقم الضريبي للعرض','p_a5','new','بيانات الاتصال والتسجيل',1,1),
+  mk('gm13','تجهيز ردود جاهزة لاستفسارات العملاء (التركيب، الضمان، الأسعار)','p_a5','new','مسودات ردود',4)];
+ T.forEach(t=>{if(!S.tasks.some(x=>x.id===t.id))S.tasks.push(t)});
+ S.leads=S.leads.filter(l=>!l.demo);
+ S.gh1=1;save();
+})();
 const person=id=>S.people.find(p=>p.id===id);
 const dept=id=>S.depts.find(d=>d.id===id);
 const pname=id=>(person(id)||{name:'—'}).name;
