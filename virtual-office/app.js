@@ -75,7 +75,7 @@ const person=id=>S.people.find(p=>p.id===id);
 const dept=id=>S.depts.find(d=>d.id===id);
 const pname=id=>(person(id)||{name:'—'}).name;
 const mode=()=>S.view.mode;
-let tab='today';
+let tab='live';
 
 /* ---------- permissions ---------- */
 function visibleTasks(){
@@ -169,7 +169,7 @@ function taskCard(t,full){
 /* ---------- tabs ---------- */
 function tabsFor(){
  if(mode()==='client')return[['tasks','مشروعي']];
- const a=[['today','اليوم'],['tasks','المهام'],['team','الفريق']];
+ const a=[['live','النشاط'],['today','اليوم'],['tasks','المهام'],['team','الفريق']];
  if(mode()==='owner'){if(S.sales)a.push(['leads','العملاء المحتملين']);a.push(['settings','الإعدادات'])}
  return a}
 function render(){
@@ -182,7 +182,7 @@ function render(){
  const ts=tabsFor();if(!ts.find(x=>x[0]===tab))tab=ts[0][0];
  $('#tabs').innerHTML=ts.map(x=>'<button data-tab="'+x[0]+'" class="'+(x[0]===tab?'on':'')+'">'+x[1]+'</button>').join('');
  const c=$('#content');
- c.innerHTML=({today:vToday,tasks:vTasks,team:vTeam,leads:vLeads,settings:vSettings})[tab]();
+ c.innerHTML=({live:vLive,today:vToday,tasks:vTasks,team:vTeam,leads:vLeads,settings:vSettings})[tab]();
  buildNav();if(window.OFFICE)OFFICE.rebuild();
 }
 function vToday(){
@@ -287,6 +287,7 @@ function editPerson(id){
 function bindSheet(){$('#sheet').querySelectorAll('[data-act]').forEach(el=>el.onclick=ev=>{ev.preventDefault();act(el)})}
 function act(el){
  const a=el.dataset.act,id=el.dataset.id;
+ if(a==='autotog'){S.auto.on=S.auto.on?0:1;save();return refreshLive()}
  if(a==='st'){closeModal();return setStatus(id,el.dataset.v)}
  if(a==='ho'){closeModal();return handoff(id)}
  if(a==='et')return editTask(id);
@@ -443,4 +444,98 @@ function buildNav(){const n=$('#nav');if(!n)return;n.innerHTML=PLACES().map(p=>'
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-place]');if(b&&window.flyPlace)flyPlace(b.dataset.place)});
 $('#enterbtn').onclick=()=>{$('#enter').style.display='none';S.entered=true;if(window.flyPlace)flyPlace('reception')};
 if(S.entered)$('#enter').style.display='none';
+/* ---------- live activity (self-updating) ---------- */
+(function liveMigrate(){
+ if(S.live1)return;
+ const at=(h,m)=>new Date('2026-12-09T'+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':00+03:00').getTime();
+ S.feed=S.feed||[];
+ const ev=(ts,pid,txt)=>S.feed.push({ts:ts,pid:pid,text:txt});
+ ev(at(23,46),'p_a4','درس كورسات Google Skillshop وMeta Blueprint المجانية (أساسيات التسويق الرقمي)');
+ ev(at(23,46),'p_a3','درس Canva Design School وإدراك (أساسيات التصميم): التسلسل البصري، التباين، 60-30-10');
+ ev(at(23,47),'p_a1','درس HubSpot Academy (استراتيجية التسويق وخطوات الإدارة)');
+ ev(at(23,47),'p_a5','درس HubSpot Academy (خدمة العملاء وبناء العلاقة)');
+ ev(at(23,48),'p_a1','كتب خطة التطوير من الكورسات وسلّمها للإنتاج والتسويق');
+ ev(at(23,50),'p_a3','سلّم التصميم الجديد: شعار أبسط، بروشور 4 صفحات، عرض 8 شرائح، عرض السعر');
+ ev(at(23,50),'p_a4','حدّث رسائل التسويق: عنوان واحد قوي وأرقام "وفق الشركة المصنّعة"');
+ const mk=(id,title,ownerId,status,deliverable,due,hist)=>{if(S.tasks.some(x=>x.id===id))return;S.tasks.push({id:id,title:title,project:'Mandarin Vortex KSA',ownerId:ownerId,due:todayStr(due),status:status,deliverable:deliverable,needsDecision:0,demo:0,updated:Date.now(),history:[{ts:Date.now(),text:hist}]})};
+ mk('lv1','دراسة كورسات مجانية في التصميم والتسويق وتطبيقها','p_a4','done','خطة تطوير من الكورسات',0,'اكتملت: 5 مواقع مجانية');
+ mk('lv2','إعادة تصميم الشعار والبروشور والعرض وعرض السعر','p_a3','review','ملفات التصميم الجديدة (brand2)',0,'سُلّمت للمراجعة');
+ mk('lv3','خطة محتوى لينكدإن لأسبوعين لمديري المرافق والصيانة','p_a4','new','جدول منشورات (مسودة)',5,'تم إنشاء المهمة');
+ mk('lv4','قائمة تحقق لمراجعة جودة التصميم على مبادئ Canva','p_a3','new','قائمة تحقق قصيرة',4,'تم إنشاء المهمة');
+ mk('lv5','رسالة واتساب أعمال تعريفية لمديري المشتريات','p_a5','new','نص رسالة قصير (مسودة)',3,'تم إنشاء المهمة');
+ S.auto={on:1,day:todayStr(),n:0,last:0,fail:0};
+ S.live1=1;save();
+})();
+
+/* ---------- learning plan (Google + Udemy free) ---------- */
+(function learnMigrate(){
+ if(S.live2)return;
+ const mk=(id,title,ownerId,deliverable,due)=>{if(S.tasks.some(x=>x.id===id))return;S.tasks.push({id:id,title:title,project:'تطوير الفريق',ownerId:ownerId,due:todayStr(due),status:'doing',deliverable:deliverable,needsDecision:0,demo:0,updated:Date.now(),history:[{ts:Date.now(),text:'دخلت خطة الدراسة (كورس مجاني)'}]})};
+ mk('ln1','دراسة Google Ads على Skillshop (مجاني)','p_a4','ملخص نقاط تطبيقية للحملات',3);
+ mk('ln2','دراسة Google Analytics Academy على Skillshop (مجاني)','p_a2','ملخص قياس النتائج',4);
+ mk('ln3','دراسة Google Business Profile على Skillshop (مجاني)','p_a5','ملخص ظهور الشركة محليًا',4);
+ mk('ln4','دراسة كورس Canva مجاني على Udemy','p_a3','قائمة تحسينات للتصميم',3);
+ mk('ln5','دراسة Grow with Google: أساسيات التسويق الرقمي (مجاني)','p_a1','ملخص للمالك',3);
+ S.feed=S.feed||[];
+ [['p_a4','بدأ دراسة Google Ads على Skillshop'],['p_a2','بدأ دراسة Google Analytics Academy'],['p_a5','بدأ دراسة Google Business Profile'],['p_a3','بدأ كورس Canva المجاني على Udemy'],['p_a1','بدأ Grow with Google: أساسيات التسويق الرقمي']].forEach(x=>S.feed.push({ts:Date.now(),pid:x[0],text:x[1]}));
+ S.live2=1;save();
+})();
+const LEARN=[
+ ['Google Skillshop: Google Ads','https://skillshop.withgoogle.com/googleads/?locale=en'],
+ ['Google Analytics Academy (Skillshop)','https://support.google.com/analytics/answer/15440208?hl=en'],
+ ['Skillshop: Google Business Profile','https://skillshop.exceedlms.com/student/catalog/list?category_ids=678-google-my-business'],
+ ['Grow with Google: أساسيات التسويق الرقمي','https://skillshop.exceedlms.com/student/collection/1830706-fundamentals-of-digital-marketing'],
+ ['Grow with Google: مكتبة الكورسات','https://grow.google/intl/en_au/course-library/'],
+ ['Udemy: Canva Essentials (مجاني وقت البحث، اتأكد إن السعر Free قبل التسجيل)','https://www.udemy.com/course/canva-free-course/'],
+ ['Udemy: Learn Canva in 30 Minutes (مجاني وقت البحث، اتأكد من السعر)','https://www.udemy.com/course/learn-canva-in-30-minutes/'],
+ ['Canva Design School','https://www.canva.com/design-school/courses/'],
+ ['HubSpot Academy','https://www.hubspot.com/resources/courses/marketing']];
+const AUTO_MAX=6,AUTO_GAP=150000;
+let autoBusy=null;
+function ago(ts){const s=Math.max(0,Math.round((Date.now()-ts)/1000));if(s<60)return 'منذ '+s+' ث';if(s<3600)return 'منذ '+Math.floor(s/60)+' د';if(s<86400)return 'منذ '+Math.floor(s/3600)+' س';return 'منذ '+Math.floor(s/86400)+' يوم'}
+function feedAdd(pid,text){S.feed=S.feed||[];S.feed.push({ts:Date.now(),pid:pid,text:text});if(S.feed.length>80)S.feed=S.feed.slice(-80);save()}
+function activityOf(p){
+ if(autoBusy&&autoBusy.pid===p.id)return['work','بيكتب مسودة: '+autoBusy.title,autoBusy.start];
+ const ts=S.tasks.filter(t=>t.ownerId===p.id&&t.status!=='done');
+ const d=ts.find(t=>t.status==='doing');if(d)return['work','شغال على: '+d.title,d.updated];
+ const r=ts.find(t=>t.status==='review');if(r)return['wait','مسلّم للمراجعة: '+r.title,r.updated];
+ const n=ts.find(t=>t.status==='new');if(n)return['ready','جاهز يبدأ: '+n.title,n.updated];
+ return['idle','متاح، مفيش مهام مفتوحة',p.updated||Date.now()]}
+function vLive(){
+ const A=S.auto||{on:0,n:0},T=todayStr();if(A.day!==T){A.day=T;A.n=0}
+ const col={work:'#e6a100',wait:'#2f6fed',ready:'#1fa971',idle:'#98a2b3'};
+ let h='<div class="card"><div class="row"><span class="dot pulse" style="background:#1fa971"></span><b>المقر شغال الآن</b><span class="sp"></span><span class="mut" id="lv-clock">'+new Date().toLocaleTimeString('ar-EG')+'</span></div>'+
+ '<div class="mut" style="margin:4px 0">الحالة بتتحدث لوحدها من المهام. والتشغيل التلقائي بيخلي الموظفين يجهّزوا مسودات للمهام الجديدة بنفسهم وإنت فاتح التطبيق (مجاني، حد أقصى '+AUTO_MAX+' مسودات في اليوم). كل المسودات محتاجة مراجعتك.</div>'+
+ '<div class="row"><button class="b '+(A.on?'p':'')+'" data-act="autotog">'+(A.on?'التشغيل التلقائي: شغال':'التشغيل التلقائي: واقف')+'</button><span class="tag">النهاردة: '+(A.n||0)+'/'+AUTO_MAX+'</span>'+(A.fail?'<span class="tag bad">آخر محاولة فشلت، هيعيد تلقائيًا</span>':'')+'</div></div>';
+ h+='<div class="card"><h3>الموظفين دلوقتي</h3>';
+ S.people.filter(p=>!p.owner).forEach(p=>{const a=activityOf(p);h+='<div class="row" style="padding:6px 0;border-top:1px solid var(--line);align-items:flex-start"><span class="dot'+(a[0]==='work'?' pulse':'')+'" style="background:'+col[a[0]]+';margin-top:6px"></span><div style="flex:1;min-width:0"><b>'+esc(p.name)+'</b><div style="font-size:13px">'+esc(a[1])+'</div></div><span class="mut">'+ago(a[2])+'</span></div>'});
+ h+='</div><div class="card"><h3>خطة التعلّم المجانية</h3>'+LEARN.map(c=>'<div style="padding:4px 0;font-size:13px"><a href="'+c[1]+'" target="_blank" rel="noopener">'+esc(c[0])+'</a></div>').join('')+'</div><div class="card"><h3>سجل النشاط</h3>';
+ const f=(S.feed||[]).slice().sort((a,b)=>b.ts-a.ts).slice(0,25);
+ h+=f.length?f.map(e=>'<div style="padding:5px 0;border-top:1px solid var(--line);font-size:13px"><b>'+esc(pname(e.pid))+'</b> '+esc(e.text)+' <span class="mut">'+ago(e.ts)+'</span></div>').join(''):'<div class="mut">لسه مفيش نشاط</div>';
+ return h+'</div>'}
+async function autoTick(){
+ const A=S.auto;if(!A||!A.on||autoBusy||document.hidden||!aiConnected())return;
+ const T=todayStr();if(A.day!==T){A.day=T;A.n=0}
+ if(A.n>=AUTO_MAX||Date.now()-(A.last||0)<AUTO_GAP*(1+Math.min(A.fail||0,4)))return;
+ const t=S.tasks.filter(x=>x.status==='new'&&!x.needsDecision&&!x.autoDone&&(person(x.ownerId)||{}).type==='ai').sort((a,b)=>a.due<b.due?-1:1)[0];
+ if(!t)return;
+ const p=person(t.ownerId);autoBusy={pid:p.id,title:t.title,start:Date.now()};A.last=Date.now();refreshLive();
+ const sys='أنت '+p.name+'، '+p.title+' في شركة "'+S.company+'". مسؤولياتك: '+(p.resp||'-')+'. رد بالعربية بلهجة مصرية بسيطة وواضحة، عملي ومختصر، وجهّز مسودة قابلة للاستخدام. متدّعيش إنك نفذت أي إجراء خارجي أو بعتت حاجة، ومتخترعش أرقام أو معلومات مش مذكورة.';
+ const prompt='المهمة: '+t.title+'\nالمشروع: '+t.project+'\nالمخرج المطلوب: '+(t.deliverable||'-')+'\nالموعد: '+t.due+'\n\nجهّز مسودة المخرج المطلوب، ولو مش نصي حط خطة تنفيذ مرقمة.';
+ try{
+  const r=await fetch(AI_WORKER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({system:sys,prompt})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||j.error||!j.text)throw new Error(j.error||('HTTP '+r.status));
+  log(t,'مسودة تلقائية من وكيل AI ('+p.name+') — بتحتاج مراجعتك:\n'+j.text.slice(0,1500));
+  log(t,'الحالة: '+ST[t.status]+' ← '+ST.review+' (تلقائي)');t.status='review';t.autoDone=1;touchPerson(p.id);
+  A.n=(A.n||0)+1;A.fail=0;feedAdd(p.id,'جهّز مسودة تلقائية لمهمة: '+t.title+' (مسلّمة للمراجعة)');
+ }catch(e){A.fail=(A.fail||0)+1;save()}
+ autoBusy=null;save();refreshLive();if(tab!=='live'&&!$('#modal').classList.contains('show'))render()}
+function refreshLive(){if(tab==='live'&&!$('#modal').classList.contains('show')){const c=$('#content'),y=c.scrollTop;c.innerHTML=vLive();c.scrollTop=y}}
+(function(){const st=document.createElement('style');st.textContent='@keyframes pl{0%{box-shadow:0 0 0 0 rgba(230,161,0,.6)}100%{box-shadow:0 0 0 9px rgba(230,161,0,0)}}.dot.pulse{animation:pl 1.4s infinite}main>section{min-width:0}main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}@media(max-width:800px){main{grid-template-columns:minmax(0,1fr)}}';document.head.appendChild(st)})();
+setInterval(refreshLive,5000);
+setInterval(autoTick,20000);
+setTimeout(autoTick,8000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render()}});
+
 render();
