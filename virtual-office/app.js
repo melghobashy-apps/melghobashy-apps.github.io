@@ -480,6 +480,21 @@ if(S.entered)$('#enter').style.display='none';
  [['p_a4','بدأ دراسة Google Ads على Skillshop'],['p_a2','بدأ دراسة Google Analytics Academy'],['p_a5','بدأ دراسة Google Business Profile'],['p_a3','بدأ كورس Canva المجاني على Udemy'],['p_a1','بدأ Grow with Google: أساسيات التسويق الرقمي']].forEach(x=>S.feed.push({ts:Date.now(),pid:x[0],text:x[1]}));
  S.live2=1;save();
 })();
+
+/* ---------- HR department: owns courses & development ---------- */
+(function hrMigrate(){
+ if(S.hr1)return;
+ if(!S.depts.some(d=>d.id==='d_hr'))S.depts.push({id:'d_hr',name:'الموارد البشرية والتطوير',color:'#8E6BBF',demo:0});
+ if(!S.people.some(p=>p.id==='p_a6'))S.people.push({id:'p_a6',name:'وكيل الموارد البشرية',title:'مسؤول الموارد البشرية والتطوير (AI)',type:'ai',depts:['d_hr'],resp:'المسؤول الدائم عن الكورسات وتطوير الموظفين: اختيار الكورسات المجانية، توزيعها، ومتابعة التقدم وتطبيقه على الشغل',delivers:'المالك',avail:'ready',demo:0,updated:Date.now()});
+ const mk=(id,title,status,deliverable,due)=>{if(S.tasks.some(x=>x.id===id))return;S.tasks.push({id:id,title:title,project:'تطوير الفريق',ownerId:'p_a6',due:todayStr(due),status:status,deliverable:deliverable,needsDecision:0,demo:0,updated:Date.now(),history:[{ts:Date.now(),text:'تم إنشاء المهمة'}]})};
+ mk('hr1','إدارة خطة التعلّم المجانية وتوزيع الكورسات على الموظفين (Google وUdemy وCanva وHubSpot)','doing','خطة تعلّم لكل قسم + متابعة',2);
+ mk('hr2','تقرير أسبوعي عن تقدم الكورسات وإيه اللي اتطبق في الشغل','new','تقرير قصير للمالك (مسودة)',6);
+ mk('hr3','اقتراح كورسات مجانية جديدة لكل قسم حسب احتياج الشغل','new','قائمة كورسات مقترحة (مسودة)',5);
+ S.tasks.forEach(t=>{if(/^ln\d$/.test(t.id)&&!/متابعة: الموارد البشرية/.test(t.deliverable||''))t.deliverable=(t.deliverable||'')+' (متابعة: الموارد البشرية)'});
+ S.feed=S.feed||[];
+ [['وزّع كورسات Google على الموظفين: Ads للتسويق، Analytics للتشغيل، Business Profile لخدمة العملاء'],['وزّع كورس Canva على Udemy للإنتاج وGrow with Google للإدارة'],['بقى المسؤول الدائم عن الكورسات وتطوير الموظفين']].forEach(x=>S.feed.push({ts:Date.now(),pid:'p_a6',text:x[0]}));
+ S.hr1=1;save();
+})();
 const LEARN=[
  ['Google Skillshop: Google Ads','https://skillshop.withgoogle.com/googleads/?locale=en'],
  ['Google Analytics Academy (Skillshop)','https://support.google.com/analytics/answer/15440208?hl=en'],
@@ -501,20 +516,29 @@ function activityOf(p){
  const r=ts.find(t=>t.status==='review');if(r)return['wait','مسلّم للمراجعة: '+r.title,r.updated];
  const n=ts.find(t=>t.status==='new');if(n)return['ready','جاهز يبدأ: '+n.title,n.updated];
  return['idle','متاح، مفيش مهام مفتوحة',p.updated||Date.now()]}
+
+function hrCard(){
+ const L=S.tasks.filter(t=>/^ln\d$/.test(t.id));
+ let h='<div class="card"><h3>الموارد البشرية والتطوير: متابعة الكورسات</h3><div class="mut" style="margin-bottom:4px">وكيل الموارد البشرية مسؤول دايمًا عن الكورسات وتطوير الموظفين، وبيحدّث الموظفين والأقسام. الأرقام دي بتتحدث لوحدها من المهام.</div>';
+ L.forEach(t=>{h+='<div class="row" style="padding:4px 0;border-top:1px solid var(--line);font-size:13px"><b>'+esc(pname(t.ownerId))+'</b><span class="sp"></span><span class="tag">'+ST[t.status]+'</span><div style="flex-basis:100%" class="mut">'+esc(t.title)+'</div></div>'});
+ h+='<div style="margin-top:6px;font-weight:700;font-size:13px">حالة الأقسام</div>';
+ S.depts.forEach(d=>{const ts=S.tasks.filter(t=>(person(t.ownerId)||{depts:[]}).depts.includes(d.id));const o=ts.filter(t=>t.status!=='done').length,r=ts.filter(t=>t.status==='review').length,n=ts.filter(t=>t.status==='done').length;h+='<div class="row" style="padding:3px 0;font-size:13px"><span class="dot" style="background:'+d.color+'"></span>'+esc(d.name)+'<span class="sp"></span><span class="mut">مفتوح '+o+' · مراجعة '+r+' · مكتمل '+n+'</span></div>'});
+ return h+'</div>'}
 function vLive(){
  const A=S.auto||{on:0,n:0},T=todayStr();if(A.day!==T){A.day=T;A.n=0}
  const col={work:'#e6a100',wait:'#2f6fed',ready:'#1fa971',idle:'#98a2b3'};
  let h='<div class="card"><div class="row"><span class="dot pulse" style="background:#1fa971"></span><b>المقر شغال الآن</b><span class="sp"></span><span class="mut" id="lv-clock">'+new Date().toLocaleTimeString('ar-EG')+'</span></div>'+
  '<div class="mut" style="margin:4px 0">الحالة بتتحدث لوحدها من المهام. والتشغيل التلقائي بيخلي الموظفين يجهّزوا مسودات للمهام الجديدة بنفسهم وإنت فاتح التطبيق (مجاني، حد أقصى '+AUTO_MAX+' مسودات في اليوم). كل المسودات محتاجة مراجعتك.</div>'+
- '<div class="row"><button class="b '+(A.on?'p':'')+'" data-act="autotog">'+(A.on?'التشغيل التلقائي: شغال':'التشغيل التلقائي: واقف')+'</button><span class="tag">النهاردة: '+(A.n||0)+'/'+AUTO_MAX+'</span>'+(A.fail?'<span class="tag bad">آخر محاولة فشلت، هيعيد تلقائيًا</span>':'')+'</div></div>';
+ '<div class="mut" style="margin-bottom:4px">'+(S.srv&&Date.now()-S.srv<240000?'<span class="tag ok">الخلفية: شغالة 24 ساعة (Cloudflare مجاني)</span>':'<span class="tag">الخلفية: مش متصلة، التشغيل وإنت فاتح التطبيق بس</span>')+'</div><div class="row"><button class="b '+(A.on?'p':'')+'" data-act="autotog">'+(A.on?'التشغيل التلقائي: شغال':'التشغيل التلقائي: واقف')+'</button><span class="tag">النهاردة: '+(A.n||0)+'/'+AUTO_MAX+'</span>'+(A.fail?'<span class="tag bad">آخر محاولة فشلت، هيعيد تلقائيًا</span>':'')+'</div></div>';
  h+='<div class="card"><h3>الموظفين دلوقتي</h3>';
  S.people.filter(p=>!p.owner).forEach(p=>{const a=activityOf(p);h+='<div class="row" style="padding:6px 0;border-top:1px solid var(--line);align-items:flex-start"><span class="dot'+(a[0]==='work'?' pulse':'')+'" style="background:'+col[a[0]]+';margin-top:6px"></span><div style="flex:1;min-width:0"><b>'+esc(p.name)+'</b><div style="font-size:13px">'+esc(a[1])+'</div></div><span class="mut">'+ago(a[2])+'</span></div>'});
- h+='</div><div class="card"><h3>خطة التعلّم المجانية</h3>'+LEARN.map(c=>'<div style="padding:4px 0;font-size:13px"><a href="'+c[1]+'" target="_blank" rel="noopener">'+esc(c[0])+'</a></div>').join('')+'</div><div class="card"><h3>سجل النشاط</h3>';
+ h+='</div>'+hrCard()+'<div class="card"><h3>خطة التعلّم المجانية (المسؤول: وكيل الموارد البشرية)</h3>'+LEARN.map(c=>'<div style="padding:4px 0;font-size:13px"><a href="'+c[1]+'" target="_blank" rel="noopener">'+esc(c[0])+'</a></div>').join('')+'</div><div class="card"><h3>سجل النشاط</h3>';
  const f=(S.feed||[]).slice().sort((a,b)=>b.ts-a.ts).slice(0,25);
  h+=f.length?f.map(e=>'<div style="padding:5px 0;border-top:1px solid var(--line);font-size:13px"><b>'+esc(pname(e.pid))+'</b> '+esc(e.text)+' <span class="mut">'+ago(e.ts)+'</span></div>').join(''):'<div class="mut">لسه مفيش نشاط</div>';
  return h+'</div>'}
 async function autoTick(){
  const A=S.auto;if(!A||!A.on||autoBusy||document.hidden||!aiConnected())return;
+ if(S.srv&&Date.now()-S.srv<240000)return;
  const T=todayStr();if(A.day!==T){A.day=T;A.n=0}
  if(A.n>=AUTO_MAX||Date.now()-(A.last||0)<AUTO_GAP*(1+Math.min(A.fail||0,4)))return;
  const t=S.tasks.filter(x=>x.status==='new'&&!x.needsDecision&&!x.autoDone&&(person(x.ownerId)||{}).type==='ai').sort((a,b)=>a.due<b.due?-1:1)[0];
@@ -537,5 +561,27 @@ setInterval(refreshLive,5000);
 setInterval(autoTick,20000);
 setTimeout(autoTick,8000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render()}});
+
+/* ---------- background mode (Cloudflare Cron + KV, free) ---------- */
+const AI_BASE=AI_WORKER.replace(/\/api\/work$/,'');
+async function bgSync(){
+ if(!aiConnected()||!S.auto||!S.auto.on)return;
+ try{
+  const el=S.tasks.filter(x=>x.status==='new'&&!x.needsDecision&&!x.autoDone&&(person(x.ownerId)||{}).type==='ai').slice(0,20).map(t=>{const p=person(t.ownerId);return{id:t.id,title:t.title,project:t.project,deliverable:t.deliverable||'',due:t.due,pid:p.id,pname:p.name,ptitle:p.title,presp:p.resp||'',company:S.company}});
+  let r=await fetch(AI_BASE+'/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tasks:el})});
+  if(!r.ok)throw new Error('sync '+r.status);
+  r=await fetch(AI_BASE+'/api/outbox');if(!r.ok)throw new Error('outbox '+r.status);
+  const j=await r.json();const ids=[];let n=0;
+  (j.items||[]).forEach(it=>{ids.push(it.id);const t=S.tasks.find(x=>x.id===it.taskId);if(!t||t.autoDone||t.status!=='new')return;
+   log(t,'مسودة من وكيل AI ('+pname(it.pid)+') اتجهزت في الخلفية — بتحتاج مراجعتك:\n'+String(it.text).slice(0,1500));
+   log(t,'الحالة: '+ST[t.status]+' ← '+ST.review+' (تلقائي)');t.status='review';t.autoDone=1;touchPerson(it.pid);
+   S.feed=S.feed||[];S.feed.push({ts:it.ts||Date.now(),pid:it.pid,text:'جهّز مسودة في الخلفية لمهمة: '+t.title+' (مسلّمة للمراجعة)'});n++});
+  if(ids.length){await fetch(AI_BASE+'/api/ack',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:ids})}).catch(()=>{})}
+  S.srv=Date.now();S.srvNext=j.next||0;if(S.feed&&S.feed.length>80)S.feed=S.feed.slice(-80);save();
+  if(n){if(tab==='live')refreshLive();else if(!$('#modal').classList.contains('show'))render()}
+ }catch(e){S.srv=0}
+}
+setTimeout(bgSync,2500);setInterval(bgSync,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)bgSync()});
 
 render();
