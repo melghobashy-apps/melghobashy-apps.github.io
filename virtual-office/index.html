@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>المقر الافتراضي 3D</title>
+<style>
+:root{--acc:#2f6fed;--bg:#f4f6fb;--card:#fff;--ink:#1c2433;--mut:#6b7587;--line:#e1e6ef;--ok:#1fa971;--warn:#e6a100;--bad:#d64545}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#101828;color:#fff;flex-wrap:wrap}
+header h1{font-size:16px;margin:0;flex:1;min-width:120px}
+header select,header button{font:inherit;font-size:13px;padding:6px 8px;border-radius:8px;border:1px solid #344054;background:#1d2939;color:#fff}
+header button.on{background:var(--acc);border-color:var(--acc)}
+main{flex:1;display:grid;grid-template-columns:1.2fr 1fr;min-height:0}
+#stage{position:relative;background:#cfd8e8;min-height:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#nav{position:absolute;bottom:8px;right:8px;left:8px;display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+#nav button{white-space:nowrap;font:inherit;font-size:12px;padding:6px 10px;border-radius:999px;border:0;background:rgba(16,24,40,.82);color:#fff}
+#hint{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.85);padding:4px 8px;border-radius:8px;font-size:12px;color:var(--mut);pointer-events:none}
+#enter{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(16,24,40,.55);color:#fff;text-align:center;padding:16px}
+#enter button{font:inherit;font-size:18px;padding:12px 28px;border-radius:12px;border:0;background:var(--acc);color:#fff}
+#panel{display:flex;flex-direction:column;min-height:0;background:var(--bg);border-inline-end:1px solid var(--line)}
+#tabs{display:flex;overflow-x:auto;background:#fff;border-bottom:1px solid var(--line)}
+#tabs button{flex:1;white-space:nowrap;font:inherit;font-size:14px;padding:10px 12px;border:0;background:none;border-bottom:3px solid transparent;color:var(--mut)}
+#tabs button.on{color:var(--acc);border-color:var(--acc);font-weight:700}
+#content{flex:1;overflow:auto;padding:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
+.card h3{margin:0 0 6px;font-size:15px}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.mut{color:var(--mut);font-size:12px}
+.tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:999px;background:#eef2fb;color:#3b4a6b}
+.tag.demo{background:#fff4d6;color:#8a6200}
+.tag.bad{background:#fde8e8;color:var(--bad)}
+.tag.ok{background:#e2f6ec;color:var(--ok)}
+button.b,a.b{font:inherit;font-size:13px;padding:7px 11px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+button.p{background:var(--acc);color:#fff;border-color:var(--acc)}
+button.d{color:var(--bad)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.kcol h4{margin:8px 0 4px;font-size:13px;color:var(--mut)}
+.task{border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:6px;background:#fff}
+.task b{font-size:14px}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.stat div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
+.stat strong{display:block;font-size:22px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:4px}
+#modal{position:fixed;inset:0;background:rgba(16,24,40,.5);display:none;align-items:flex-end;justify-content:center;z-index:10}
+#modal.show{display:flex}
+#sheet{background:#fff;width:min(560px,100%);max-height:88dvh;overflow:auto;border-radius:16px 16px 0 0;padding:14px}
+#sheet label{display:block;font-size:13px;margin:8px 0 3px;color:var(--mut)}
+#sheet input[type=text],#sheet input[type=date],#sheet select,#sheet textarea{width:100%;font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px}
+#sheet .chk{display:flex;gap:10px;flex-wrap:wrap}
+#sheet .chk label{display:flex;gap:4px;align-items:center;color:var(--ink);margin:0}
+.toggle{opacity:.6}
+body.only2d #stage{display:none}
+body.only2d main{grid-template-columns:1fr}
+body.only3d #panel{display:none}
+body.only3d main{grid-template-columns:1fr}
+@media (max-width:800px){
+ main{grid-template-columns:1fr;grid-template-rows:42% 58%}
+ body.only2d main,body.only3d main{grid-template-rows:1fr}
+ #panel{border:0}
+ header h1{font-size:14px}
+}
+</style>
+</head>
+<body>
+<header>
+ <h1 id="title">المقر الافتراضي</h1>
+ <select id="viewas" aria-label="عرض كـ"></select>
+ <button id="v3" class="on">3D</button><button id="v2">2D</button><button id="vb">الاتنين</button>
+</header>
+<main>
+ <section id="stage">
+  <div id="hint">اسحب للتدوير · اضغط على شخص أو قسم</div>
+  <div id="nav"></div>
+  <div id="enter"><div style="font-size:22px;font-weight:700" id="entername"></div><div>مقر افتراضي بالبيانات التجريبية. تقدر تعدّل كل حاجة.</div><button id="enterbtn">ادخل المكتب</button></div>
+ </section>
+ <section id="panel"><div id="tabs"></div><div id="content"></div></section>
+</main>
+<div id="modal"><div id="sheet"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
